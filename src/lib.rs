@@ -279,3 +279,55 @@ mod tests_additions {
     }
 }
 
+
+#[cfg(test)]
+mod tests_high_latitude {
+    use super::*;
+    use chrono::NaiveDate;
+
+    fn mins(t: &str) -> i32 {
+        let (h, m) = t.split_once(':').unwrap();
+        h.parse::<i32>().unwrap() * 60 + m.parse::<i32>().unwrap()
+    }
+
+    // Stockholm through the season the angle stops being reached: the angle-based and one-seventh rules must
+    // give a time every day and move without jumps. (Middle of the night is only a cap: the time keeps the
+    // angle until the sun stops reaching it, then drops to the middle of the night, by definition.)
+    #[test]
+    fn night_portion_rules_hold_and_move_smoothly() {
+        let stockholm = Location::new(59.3293, 18.0686, "Europe/Stockholm");
+        for rule in [HighLatitudeRule::AngleBased, HighLatitudeRule::OneSeventhOfTheNight] {
+            let engine = PrayerEngine::new(CalculationConfig::preset(MethodPreset::Mwl).with_high_latitude(rule));
+            let mut prev: Option<(i32, i32)> = None;
+            let mut d = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
+            while d <= NaiveDate::from_ymd_opt(2026, 10, 31).unwrap() {
+                let day = engine.day(&stockholm, d).unwrap();
+                assert_ne!(day.fajr.time24, "--:--", "{rule:?} {d}");
+                assert_ne!(day.isha.time24, "--:--", "{rule:?} {d}");
+                let (f, i) = (mins(&day.fajr.time24), mins(&day.isha.time24));
+                let i = if i < 600 { i + 1440 } else { i };
+                if let Some((pf, pi)) = prev {
+                    // DST days shift every clock time by 60 minutes.
+                    let dst = |x: i32| x.abs() > 50 && x.abs() < 70;
+                    assert!((f - pf).abs() <= 6 || dst(f - pf), "{rule:?} fajr jump on {d}: {pf} -> {f}");
+                    assert!((i - pi).abs() <= 6 || dst(i - pi), "{rule:?} isha jump on {d}: {pi} -> {i}");
+                }
+                prev = Some((f, i));
+                d = d.succ_opt().unwrap();
+            }
+        }
+    }
+
+    // Where the angle is reached well inside the portion (Makkah), the rules change nothing.
+    #[test]
+    fn rules_leave_normal_latitudes_untouched() {
+        let makkah = Location::new(21.4225, 39.8262, "Asia/Riyadh");
+        let d = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
+        let plain = PrayerEngine::new(CalculationConfig::preset(MethodPreset::Mwl)).day(&makkah, d).unwrap();
+        for rule in [HighLatitudeRule::AngleBased, HighLatitudeRule::OneSeventhOfTheNight, HighLatitudeRule::MiddleOfTheNight] {
+            let r = PrayerEngine::new(CalculationConfig::preset(MethodPreset::Mwl).with_high_latitude(rule)).day(&makkah, d).unwrap();
+            assert_eq!(r.fajr.time24, plain.fajr.time24);
+            assert_eq!(r.isha.time24, plain.isha.time24);
+        }
+    }
+}

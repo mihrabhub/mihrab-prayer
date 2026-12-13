@@ -1,6 +1,6 @@
 name: mihrab_prayer
 description: Calibrated & customizable astronomical prayer-time engine backed by Mihrab's Rust core (https://mihrabhub.com).
-version: 1.0.0
+version: 1.0.1
 homepage: https://mihrabhub.com
 repository: https://github.com/mihrabhub/prayer-calibration
 

@@ -1,6 +1,6 @@
 ﻿[package]
 name = "mihrab-prayer"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Prayer-time calculation library from the Mihrab app: calibrated rules for 23 countries and an astronomical solver."
 repository = "https://github.com/mihrabhub/prayer-times"

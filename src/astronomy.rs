@@ -221,26 +221,35 @@ pub fn calculate_astronomical_day(
     let asr_alt = (1.0 / (shadow + ((lat - dec_noon).abs() * RAD).tan())).atan() / RAD;
     let asr_raw = solve_altitude(mid, lat, lng, asr_alt, noon, maghrib_raw.unwrap_or(1380.0), false);
 
-    // Night duration (sunset to next sunrise ~ approximated symmetrically when needed for high-latitude fallback).
-    let night_min = match (sunrise_raw, maghrib_raw) {
-        (Some(sr), Some(mg)) => (1440.0 - mg + sr).max(0.0),
+    // Night length for the high-latitude rules: the morning uses the night that ends at this sunrise
+    // (previous sunset → sunrise), the evening the night that starts at this sunset (sunset → next sunrise).
+    let prev_sunset = solve_altitude(mid, lat, lng, sunset_alt, noon - 1440.0, noon - 720.0, false);
+    let next_sunrise = solve_altitude(mid, lat, lng, sunrise_alt, noon + 720.0, noon + 1440.0, true);
+    let night = |start: Option<f64>, end: Option<f64>| match (start, end) {
+        (Some(s), Some(e)) if e > s => e - s,
         _ => 720.0,
     };
+    let morning_night = night(prev_sunset, sunrise_raw);
+    let evening_night = night(maghrib_raw, next_sunrise);
+    // Share of the night allowed between fajr and sunrise (or maghrib and isha), per rule.
+    let portion = |angle: f64, night_min: f64| match config.high_latitude {
+        HighLatitudeRule::MiddleOfTheNight => Some(night_min / 2.0),
+        HighLatitudeRule::OneSeventhOfTheNight => Some(night_min / 7.0),
+        HighLatitudeRule::AngleBased => Some(night_min * angle / 60.0),
+        _ => None,
+    };
 
+    // Night-portion rules (as in PrayTimes): applied when the angle is never reached, and also when it is
+    // reached farther from sunrise than the allowed portion, so the time moves smoothly through the season.
     let mut fajr_raw = solve_altitude(mid, lat, lng, fajr_alt, (noon - 720.0).max(-180.0), sunrise_raw.unwrap_or(noon), true);
-    if fajr_raw.is_none() {
-        fajr_raw = match (config.high_latitude, sunrise_raw) {
-            (HighLatitudeRule::None, _) => None,
-            (HighLatitudeRule::MiddleOfTheNight, Some(sr)) => Some(sr - night_min / 2.0),
-            (HighLatitudeRule::OneSeventhOfTheNight, Some(sr)) => Some(sr - night_min / 7.0),
-            (HighLatitudeRule::AngleBased, Some(sr)) => Some(sr - night_min * (config.fajr_angle / 60.0)),
-            (HighLatitudeRule::NearestLatitude, _) => {
-                let clamped = 48.5_f64.copysign(lat);
-                let sr48 = solve_altitude(mid, clamped, lng, sunrise_alt, 0.0, noon, true);
-                solve_altitude(mid, clamped, lng, fajr_alt, -180.0, sr48.unwrap_or(noon), true)
-            }
-            _ => None,
-        };
+    if let (Some(p), Some(sr)) = (portion(config.fajr_angle, morning_night), sunrise_raw) {
+        if fajr_raw.map_or(true, |f| sr - f > p) {
+            fajr_raw = Some(sr - p);
+        }
+    } else if fajr_raw.is_none() && config.high_latitude == HighLatitudeRule::NearestLatitude {
+        let clamped = 48.5_f64.copysign(lat);
+        let sr48 = solve_altitude(mid, clamped, lng, sunrise_alt, 0.0, noon, true);
+        fajr_raw = solve_altitude(mid, clamped, lng, fajr_alt, -180.0, sr48.unwrap_or(noon), true);
     }
 
     let msc = config.twilight == TwilightModel::MoonsightingCommittee;
@@ -249,7 +258,7 @@ pub fn calculate_astronomical_day(
         // and the seasonal curve is fajr (the reference compares the two the same way).
         // The angle time alone, without the general high-latitude fallback (the reference uses the curve then).
         fajr_raw = if lat >= 55.0 {
-            sunrise_raw.map(|sr| sr - night_min / 7.0)
+            sunrise_raw.map(|sr| sr - morning_night / 7.0)
         } else {
             solve_altitude(mid, lat, lng, fajr_alt, (noon - 720.0).max(-180.0), sunrise_raw.unwrap_or(noon), true)
         };
@@ -272,24 +281,21 @@ pub fn calculate_astronomical_day(
         Some(mins) => maghrib_raw.map(|m| m + mins),
         None => solve_altitude(mid, lat, lng, isha_alt, maghrib_raw.unwrap_or(noon), noon + 720.0, false),
     };
-    if isha_raw.is_none() && active_interval.is_none() {
-        isha_raw = match (config.high_latitude, maghrib_raw) {
-            (HighLatitudeRule::None, _) => None,
-            (HighLatitudeRule::MiddleOfTheNight, Some(mg)) => Some(mg + night_min / 2.0),
-            (HighLatitudeRule::OneSeventhOfTheNight, Some(mg)) => Some(mg + night_min / 7.0),
-            (HighLatitudeRule::AngleBased, Some(mg)) => Some(mg + night_min * (config.isha_angle / 60.0)),
-            (HighLatitudeRule::NearestLatitude, _) => {
-                let clamped = 48.5_f64.copysign(lat);
-                let mg48 = solve_altitude(mid, clamped, lng, sunset_alt, noon, 1440.0, false);
-                solve_altitude(mid, clamped, lng, isha_alt, mg48.unwrap_or(noon), 1620.0, false)
+    if active_interval.is_none() {
+        if let (Some(p), Some(mg)) = (portion(config.isha_angle, evening_night), maghrib_raw) {
+            if isha_raw.map_or(true, |i| i - mg > p) {
+                isha_raw = Some(mg + p);
             }
-            _ => None,
-        };
+        } else if isha_raw.is_none() && config.high_latitude == HighLatitudeRule::NearestLatitude {
+            let clamped = 48.5_f64.copysign(lat);
+            let mg48 = solve_altitude(mid, clamped, lng, sunset_alt, noon, 1440.0, false);
+            isha_raw = solve_altitude(mid, clamped, lng, isha_alt, mg48.unwrap_or(noon), 1620.0, false);
+        }
     }
 
     if msc && active_interval.is_none() {
         isha_raw = if lat >= 55.0 {
-            maghrib_raw.map(|mg| mg + night_min / 7.0)
+            maghrib_raw.map(|mg| mg + evening_night / 7.0)
         } else {
             solve_altitude(mid, lat, lng, isha_alt, maghrib_raw.unwrap_or(noon), noon + 720.0, false)
         };
