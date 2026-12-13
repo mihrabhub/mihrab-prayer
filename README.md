@@ -1,17 +1,61 @@
+<div align="center">
+
 # mihrab-prayer
 
-Calibrated & customizable astronomical prayer-time calculation engine in Rust by **Mihrab Team** ([mihrabhub.com](https://mihrabhub.com)), with multi-language bindings for **JavaScript/TypeScript (WASM)**, **Python (PyO3)**, and **C / Dart / Flutter (FFI)**.
+**The prayer-time engine of the Mihrab app, as a library: calibrated to the official calendar in 23 countries,
+accurate anywhere on Earth.**
+
+[![crates.io](https://img.shields.io/crates/v/mihrab-prayer?color=0F6E56)](https://crates.io/crates/mihrab-prayer)
+[![PyPI](https://img.shields.io/pypi/v/mihrab-prayer?color=0F6E56)](https://pypi.org/project/mihrab-prayer/)
+[![verified](https://img.shields.io/badge/verified-474%2F474%20golden%20cases-0F6E56)](https://github.com/mihrabhub/prayer-calibration)
+[![license](https://img.shields.io/badge/license-Mihrab%20Engine%20License-B8862F)](LICENSE)
+
+[mihrabhub.com](https://mihrabhub.com) ·
+[How we prove the figures](https://mihrabhub.com/prayer/verify-engine) ·
+[Check it yourself: prayer-calibration](https://github.com/mihrabhub/prayer-calibration)
+
+</div>
+
+One name everywhere:
+
+| Language | Install |
+|---|---|
+| Rust | `cargo add mihrab-prayer` |
+| Python | `pip install mihrab-prayer` |
+| JavaScript / TypeScript (WASM) | `npm i mihrab-prayer` |
+| C / Dart / Flutter (FFI) | `mihrab_prayer` binaries and header in [GitHub Releases](https://github.com/mihrabhub/mihrab-prayer/releases) |
+
+```rust
+use mihrab_prayer::{Location, PrayerEngine};
+
+let casablanca = Location::new(33.5731, -7.5898, "Africa/Casablanca").with_country("MA");
+let day = PrayerEngine::calibrated().day_str(&casablanca, "2026-12-13")?;
+println!("fajr {}  maghrib {}", day.fajr.time24, day.maghrib.time24);
+```
 
 ## Features
-- **Calibrated Country Rules (23 countries):** Verified against official calendars (see [mihrabhub/prayer-calibration](https://github.com/mihrabhub/prayer-calibration)).
-- **Pure Astronomical Solver:** Works anywhere on Earth with 11 global presets (`MWL`, `UmmAlQura`, `Egypt`, `ISNA`, `Karachi`, `Dubai`, `Qatar`, `Kuwait`, `Singapore`, `TurkeyDiyanet`, `MoonsightingCommittee`) or full custom parameters.
-- **Full Customization:** Elevation enable/disable toggle, asymmetric sunrise/sunset horizon dip, precaution/ihtiyat minutes, custom offsets, high-latitude fallback rules, rounding modes, Sunnah night times, and multi-city batch schedules.
+- **Calibrated Country Rules (23 countries):** the same rules and the same results as the Mihrab app, verified
+  against official calendars. The verification tool and the study live in
+  [mihrabhub/prayer-calibration](https://github.com/mihrabhub/prayer-calibration).
+- **Pure Astronomical Solver:** works anywhere on Earth with global presets (`MWL`, `UmmAlQura`, `Egypt`, `ISNA`,
+  `Karachi`, `Dubai`, `Qatar`, `Kuwait`, `Singapore`, `TurkeyDiyanet`, `MoonsightingCommittee`, and more) or full
+  custom parameters. Where no official calendar exists, this is what you use.
+- **Full Customization:** elevation toggle, asymmetric sunrise/sunset horizon dip, precaution minutes, offsets,
+  high-latitude rules (middle of the night, one seventh, angle-based, nearest latitude), rounding, optional imsak,
+  midnight and the last third of the night, multi-city batches.
 - **Solar & Qibla Utilities:** `solar_position()` and `qibla()` (bearing + distance in km).
 
-## Automated Multi-Language Releases
+## Use it in your product
+
+This repository is the place to use the engine. Free and paid products are welcome under the
+[Mihrab Calibration Engine License](LICENSE) ([Arabic](LICENSE_AR.md)): show
+`Prayer times calculated by the Mihrab engine · mihrabhub.com` with the times, keep the engine up to date, and keep
+your product free of content that Islam forbids. The engine is source-available, not open source.
+
+## Releases (maintainers)
 Tagging a release (`git tag v1.0.0 && git push --tags`) triggers `.github/workflows/release.yml` to test and publish automatically to:
 - **crates.io** (requires `CARGO_REGISTRY_TOKEN` secret)
-- **npm** (`@mihrabhub/prayer-times`, requires `NPM_TOKEN` secret)
+- **npm** (`mihrab-prayer`, requires `NPM_TOKEN` secret)
 - **PyPI** (`mihrab-prayer`, requires `PYPI_API_TOKEN` secret)
 - **GitHub Releases** (precompiled C/Dart FFI binaries `.dll`, `.so`, `.dylib` + `mihrab_prayer.h`)
 

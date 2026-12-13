@@ -1,11 +1,11 @@
 {
-  "name": "@mihrabhub/prayer-times",
+  "name": "mihrab-prayer",
   "version": "1.0.1",
   "description": "Calibrated & customizable astronomical prayer-time engine (WASM powered by Rust) — https://mihrabhub.com",
   "homepage": "https://mihrabhub.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mihrabhub/prayer-calibration"
+    "url": "https://github.com/mihrabhub/mihrab-prayer"
   },
   "license": "SEE LICENSE IN ../../LICENSE",
   "scripts": {

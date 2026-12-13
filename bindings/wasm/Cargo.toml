@@ -4,6 +4,7 @@ version = "1.0.1"
 edition = "2021"
 description = "WebAssembly / JavaScript / TypeScript wrapper for mihrab-prayer (https://mihrabhub.com)."
 license-file = "LICENSE"
+repository = "https://github.com/mihrabhub/mihrab-prayer"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

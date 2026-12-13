@@ -11,7 +11,7 @@ keywords = ["prayer-times", "islam", "astronomy", "adhan", "mihrab"]
 
 [project.urls]
 Homepage = "https://mihrabhub.com"
-Repository = "https://github.com/mihrabhub/prayer-calibration"
+Repository = "https://github.com/mihrabhub/mihrab-prayer"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]

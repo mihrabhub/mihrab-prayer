@@ -4,6 +4,7 @@ version = "1.0.1"
 edition = "2021"
 description = "Python (PyO3) bindings for mihrab-prayer (https://mihrabhub.com)."
 license-file = "LICENSE"
+repository = "https://github.com/mihrabhub/mihrab-prayer"
 
 [lib]
 name = "mihrab_prayer"
