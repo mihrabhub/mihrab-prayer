@@ -1,0 +1,2341 @@
+{
+  "generatedAt": "2026-11-21T22:51:30.193Z",
+  "source": "Mihrab 23-Country Sunni Calibration Study (Pure Physical USNO Equations — Zero Full-Year Tables)",
+  "countries": {
+    "MA": {
+      "code": "MA",
+      "arabicName": "المملكة المغربية",
+      "flag": "🇲🇦",
+      "group": "priority",
+      "authority": "وزارة الأوقاف والشؤون الإسلامية (habous.gov.ma)",
+      "seasonalBadge": "خريف وبداية شتاء (أكتوبر–ديسمبر 2026)",
+      "dateRange": "2026-10-01 .. 2026-12-09",
+      "uniqueDatesCount": 70,
+      "tzNote": "التوقيت القانوني GMT+0 (مرسوم 2.26.530 منذ 2026-09-20)",
+      "fixedTimeZone": "Etc/UTC",
+      "rule": {
+        "fajrAngle": 19.5,
+        "ishaSpec": {
+          "angle": 17
+        },
+        "ishaLabel": "17°",
+        "madhab": "shafi",
+        "elevMode": "ma_horizon_asymmetric",
+        "elevLabelAr": "انحدار الأفق المغربي المتدرج (شروق 1.66′–1.78′ · مغرب 1.48′–1.45′√h)",
+        "rounding": "ma_safe_horizon",
+        "roundingLabelAr": "أقرب دقيقة + احتياط الأفق المغربي (شروق 0.80 · مغرب 0.20)",
+        "offsets": {
+          "fajr": 2,
+          "sunrise": -2,
+          "dhuhr": 5,
+          "asr": 0,
+          "maghrib": 3,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 102,
+        "geoCitiesCount": 338,
+        "totalCityDays": 5942,
+        "holdoutWithin1Pct": 96.82,
+        "afterExceptionsWithin1Pct": 100,
+        "mae": 0.16,
+        "maxAbs": 1,
+        "strictCitiesPass": 102,
+        "totalStudyCities": 102,
+        "exceptionCount": 13
+      },
+      "exceptions": [
+        {
+          "cityId": "MA_11",
+          "officialName": "سوق أربعاء الغرب",
+          "geoCity": "Souk El Arbaa",
+          "lat": 34.68473,
+          "lng": -6.00344,
+          "elevationM": 32,
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 1,
+            "dhuhr": 1,
+            "asr": 2,
+            "maghrib": 2,
+            "isha": 1
+          },
+          "mergedOffsets": {
+            "fajr": 3,
+            "sunrise": -1,
+            "dhuhr": 6,
+            "asr": 2,
+            "maghrib": 5,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 3.28,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_15",
+          "officialName": "تطوان",
+          "geoCity": "Tetouan",
+          "lat": 35.5785,
+          "lng": -5.3684,
+          "elevationM": 111,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 70.5,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_8",
+          "officialName": "سيدي قاسم",
+          "geoCity": "Sidi Kacem",
+          "lat": 34.22149,
+          "lng": -5.70775,
+          "elevationM": 77,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 83.6,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_34",
+          "officialName": "بوعرفة",
+          "geoCity": "Bouarfa",
+          "lat": 32.53379,
+          "lng": -1.96209,
+          "elevationM": 1169,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": -1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -1,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 95.1,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_38",
+          "officialName": "تاوريرت",
+          "geoCity": "Taourirt",
+          "lat": 34.40731,
+          "lng": -2.89732,
+          "elevationM": 396,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 41.4,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_73",
+          "officialName": "بني ملال",
+          "geoCity": "Beni Mellal",
+          "lat": 32.3373,
+          "lng": -6.3498,
+          "elevationM": 533,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 83.6,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_54",
+          "officialName": "زايو",
+          "geoCity": "Zaio",
+          "lat": 34.94282,
+          "lng": -2.7329,
+          "elevationM": 204,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 89.7,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_76",
+          "officialName": "دمنات",
+          "geoCity": "Demnate",
+          "lat": 31.73443,
+          "lng": -7.00505,
+          "elevationM": 920,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 65.5,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_18",
+          "officialName": "شفشاون",
+          "geoCity": "Chefchaouen",
+          "lat": 35.1688,
+          "lng": -5.2636,
+          "elevationM": 607,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 86.2,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_94",
+          "officialName": "تاهلة",
+          "geoCity": "Tahla",
+          "lat": 34.04965,
+          "lng": -4.42162,
+          "elevationM": 603,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": -1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -1,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 85.2,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "MA_150",
+          "officialName": "أسا",
+          "geoCity": "Assa",
+          "lat": 28.60986,
+          "lng": -9.42986,
+          "elevationM": 321,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -1,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 3,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 96.7,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "geo_2558667",
+          "officialName": "أقا",
+          "geoCity": "Akka",
+          "lat": 29.3891,
+          "lng": -8.2549,
+          "elevationM": 522,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -2,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -4,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 5,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 0,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "geo_2550079",
+          "officialName": "لجبهة",
+          "geoCity": "Jebha",
+          "lat": 35.2055,
+          "lng": -4.6652,
+          "elevationM": 14,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -3,
+            "dhuhr": 5,
+            "asr": 0,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 79.3,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        }
+      ]
+    },
+    "AE": {
+      "code": "AE",
+      "arabicName": "الإمارات العربية المتحدة",
+      "flag": "🇦🇪",
+      "group": "priority",
+      "authority": "الهيئة العامة للشؤون الإسلامية والأوقاف والزكاة (awqaf.gov.ae)",
+      "seasonalBadge": "4 فصول كاملة + رمضان + تدقيق سنوي (12 شهراً)",
+      "dateRange": "2025-01-01 .. 2027-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": null,
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18.2,
+        "ishaSpec": {
+          "angle": 18.2
+        },
+        "ishaLabel": "18.2°",
+        "madhab": "shafi",
+        "elevMode": "uae_terrain_almanac",
+        "elevLabelAr": "انحدار الأرصاد الإماراتي المتدرج (0.88′–1.76′√h)",
+        "rounding": "floor",
+        "roundingLabelAr": "اقتطاع للأسفل (Floor)",
+        "offsets": {
+          "fajr": 1,
+          "sunrise": -2,
+          "dhuhr": 3,
+          "asr": 1,
+          "maghrib": 3,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 22,
+        "geoCitiesCount": 48,
+        "totalCityDays": 4809,
+        "holdoutWithin1Pct": 94.66,
+        "afterExceptionsWithin1Pct": 99.75,
+        "mae": 0.32,
+        "maxAbs": 2,
+        "strictCitiesPass": 20,
+        "totalStudyCities": 22,
+        "exceptionCount": 7
+      },
+      "exceptions": [
+        {
+          "cityId": "AE_50497",
+          "officialName": "مسافي رأس الخيمة",
+          "geoCity": "Masafi (Mountain)",
+          "lat": 25.3106,
+          "lng": 56.1631,
+          "elevationM": 445,
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": -2,
+            "dhuhr": 3,
+            "asr": 1,
+            "maghrib": 3,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 98.63,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "AE_50528",
+          "officialName": "جزيرة دلما",
+          "geoCity": "Dalma Island",
+          "lat": 24.494,
+          "lng": 52.309,
+          "elevationM": 25,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": -1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": -1,
+            "dhuhr": 3,
+            "asr": 1,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 100,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "AE_50542",
+          "officialName": "ليوا",
+          "geoCity": "Liwa",
+          "lat": 23.133,
+          "lng": 53.767,
+          "elevationM": 114,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": -1,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": -1
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": -2,
+            "dhuhr": 2,
+            "asr": 1,
+            "maghrib": 3,
+            "isha": -1
+          },
+          "beforeWithin1Pct": 96.67,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "AE_50564",
+          "officialName": "السلع",
+          "geoCity": "Al Sila",
+          "lat": 24.064,
+          "lng": 51.771,
+          "elevationM": 26,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": -1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": -1,
+            "dhuhr": 3,
+            "asr": 1,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 71.78,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "AE_50141",
+          "officialName": "العين",
+          "geoCity": "العين",
+          "lat": 24.2075,
+          "lng": 55.7447,
+          "elevationM": 275,
+          "localDeltaOffsets": {
+            "fajr": -1,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": -3,
+            "dhuhr": 3,
+            "asr": 1,
+            "maghrib": 3,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 73.7,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "AE_50512",
+          "officialName": "دبا الفجيرة",
+          "geoCity": "دبا الفجيرة",
+          "lat": 25.59246,
+          "lng": 56.26176,
+          "elevationM": 20,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": -1,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": -1
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": -2,
+            "dhuhr": 2,
+            "asr": 1,
+            "maghrib": 3,
+            "isha": -1
+          },
+          "beforeWithin1Pct": 98.9,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "awqaf_50527",
+          "officialName": "جزيرة ياس",
+          "geoCity": "جزيرة ياس",
+          "lat": 24.497,
+          "lng": 54.603,
+          "elevationM": 6,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": -2,
+            "dhuhr": 4,
+            "asr": 2,
+            "maghrib": 4,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 91.78,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        }
+      ]
+    },
+    "JO": {
+      "code": "JO",
+      "arabicName": "المملكة الأردنية الهاشمية",
+      "flag": "🇯🇴",
+      "group": "priority",
+      "authority": "وزارة الأوقاف والشؤون والمقدسات الإسلامية الأردنية (التقويم السنوي الكامل 2026 — 16 منطقة × 365 يوماً) بالتعاون مع مركز الفلك الدولي",
+      "seasonalBadge": "سنة كاملة (365 يوماً · 16 منطقة)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت الأردن الدائم UTC+3 (Asia/Amman) طوال العام منذ أكتوبر 2022",
+      "fixedTimeZone": "Asia/Amman",
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0°",
+        "madhab": "shafi",
+        "elevMode": "jo_iac_horizon",
+        "elevLabelAr": "انحدار أفق الأردن المعاير (10′ + 2.20′√h) + انكسار العصر (Bennett)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 0,
+          "asr": 0,
+          "maghrib": 0,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 16,
+        "geoCitiesCount": 35,
+        "totalCityDays": 5840,
+        "holdoutWithin1Pct": 90.82,
+        "afterExceptionsWithin1Pct": 100,
+        "mae": 0.252,
+        "maxAbs": 1,
+        "strictCitiesPass": 16,
+        "totalStudyCities": 16,
+        "exceptionCount": 5
+      },
+      "exceptions": [
+        {
+          "cityId": "aqaba",
+          "officialName": "العقبة",
+          "geoCity": "Aqaba",
+          "lat": 29.532,
+          "lng": 35.0063,
+          "elevationM": 38,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 13.15,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "geo_248875",
+          "officialName": "جرش",
+          "geoCity": "Jarash",
+          "lat": 32.28082,
+          "lng": 35.89929,
+          "elevationM": 620,
+          "maxRadiusDeg": 0.04,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 46.85,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "geo_250198",
+          "officialName": "الطفيلة",
+          "geoCity": "At Tafilah",
+          "lat": 30.83752,
+          "lng": 35.60442,
+          "elevationM": 1023,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 93.15,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "zarqa",
+          "officialName": "الزرقاء",
+          "geoCity": "Zarqa",
+          "lat": 32.0728,
+          "lng": 36.088,
+          "elevationM": 613,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 29.86,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "geo_248370",
+          "officialName": "مأدبا",
+          "geoCity": "Madaba",
+          "lat": 31.71599,
+          "lng": 35.79392,
+          "elevationM": 789,
+          "localDeltaOffsets": {
+            "fajr": -1,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": -1,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "beforeWithin1Pct": 61.64,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        }
+      ]
+    },
+    "OM": {
+      "code": "OM",
+      "arabicName": "سلطنة عُمان",
+      "flag": "🇴🇲",
+      "group": "arab",
+      "authority": "وزارة الأوقاف والشؤون الدينية العُمانية (mara.gov.om)",
+      "seasonalBadge": "سنة كاملة 2026 (28 مدينة + الجبل الأخضر)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت موحّد UTC+4 طوال العام (بلا توقيت صيفي)",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — حتى سيق 1,960م)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "ephemUtc0h": true,
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 5,
+          "asr": 5,
+          "maghrib": 5,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 28,
+        "cleanCitiesCount": 27,
+        "geoCitiesCount": 33,
+        "totalCityDays": 10220,
+        "cleanCityDays": 9855,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 93.09,
+        "mae": 0.0691,
+        "maxAbs": 1,
+        "strictCitiesPass": 27,
+        "totalStudyCities": 27,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "SA": {
+      "code": "SA",
+      "arabicName": "المملكة العربية السعودية",
+      "flag": "🇸🇦",
+      "group": "arab",
+      "locked": true,
+      "lockedAt": "2026-11-19",
+      "lockPolicy": "FROZEN — Verified 2024–2027 (34 cities: 14 studied + 20 blind, 16,524 city-days, 4 Ramadans). Do NOT modify rule, offsets, elevMode, or exceptions. Timezone handling is isolated on a separate track.",
+      "authority": "تقويم أم القرى الرسمي (ummulqura.org.sa)",
+      "seasonalBadge": "4 سنوات (2024–2027) + 4 رمضانات · مُثبّتة نهائياً",
+      "dateRange": "2024-03-01 .. 2027-10-31",
+      "uniqueDatesCount": 150,
+      "tzNote": "العشاء +90د و+120د في رمضان تلقائياً",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18.5,
+        "ishaSpec": {
+          "minutes": 90,
+          "ramadanMinutes": 120
+        },
+        "ishaLabel": "90m (120m Ram)",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م)",
+        "rounding": "assabile_safe",
+        "roundingLabelAr": "تقريب أمان (Floor للشروق / Ceil للصلوات)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 0,
+          "asr": 0,
+          "maghrib": 0,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 14,
+        "geoCitiesCount": 100,
+        "totalCityDays": 2100,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "mae": 0.11,
+        "maxAbs": 1,
+        "strictCitiesPass": 14,
+        "totalStudyCities": 14,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "EG": {
+      "code": "EG",
+      "arabicName": "جمهورية مصر العربية",
+      "flag": "🇪🇬",
+      "group": "arab",
+      "authority": "الهيئة المصرية العامة للمساحة (esa.gov.eg)",
+      "seasonalBadge": "سنة كاملة 2026 (77 مدينة · 28,105 يوماً)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "التوقيت الصيفي (UTC+3 آخر جمعة أبريل ← آخر خميس أكتوبر)؛ لا قواعد خاصة لرمضان",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 19.5,
+        "ishaSpec": {
+          "angle": 17.5
+        },
+        "ishaLabel": "17.5°",
+        "madhab": "shafi",
+        "elevMode": "eg_esa_horizon",
+        "elevLabelAr": "أفق المساحة المصرية (-50.6′ بحري بلا ارتفاع + فيء الزوال الحقيقي)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 0,
+          "asr": 0,
+          "maghrib": 0,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 49,
+        "geoCitiesCount": 235,
+        "totalCityDays": 17885,
+        "holdoutWithin1Pct": 99.22,
+        "afterExceptionsWithin1Pct": 100,
+        "mae": 0.082,
+        "maxAbs": 1,
+        "strictCitiesPass": 49,
+        "totalStudyCities": 49,
+        "exceptionCount": 3
+      },
+      "exceptions": [
+        {
+          "cityId": "EG_الخارجة",
+          "officialName": "الخارجة",
+          "geoCity": "Al Kharjah",
+          "lat": 25.45101,
+          "lng": 30.54653,
+          "elevationM": 82,
+          "maxRadiusDeg": 0.25,
+          "reason": "ESA official survey meridian for Kharga is 30.262°E vs GPS 30.547°E (+1.14m uniform across all 6 prayers); fixes broken Nov-2026 [1,0,2,1,1,1] hack.",
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 1,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": 1,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 89.32,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "EG_رأس_غارب",
+          "officialName": "راس غارب",
+          "geoCity": "Ras Gharib",
+          "lat": 28.3583,
+          "lng": 33.0783,
+          "elevationM": 11,
+          "maxRadiusDeg": 0.15,
+          "reason": "ESA official survey meridian for Ras Gharib is 33.336°E vs GPS 33.078°E (-1.03m uniform across all 6 prayers); zero neighbors within 0.45°.",
+          "localDeltaOffsets": {
+            "fajr": -1,
+            "sunrise": -1,
+            "dhuhr": -1,
+            "asr": -1,
+            "maghrib": -1,
+            "isha": -1
+          },
+          "mergedOffsets": {
+            "fajr": -1,
+            "sunrise": -1,
+            "dhuhr": -1,
+            "asr": -1,
+            "maghrib": -1,
+            "isha": -1
+          },
+          "beforeWithin1Pct": 72.05,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "EG_المحلة_الكبرى",
+          "officialName": "المحلة الكبرى",
+          "geoCity": "Al Mahallah al Kubra",
+          "lat": 30.97063,
+          "lng": 31.1669,
+          "elevationM": 16,
+          "maxRadiusDeg": 0.045,
+          "reason": "ESA official Gharbia meridian for El-Mahalla is 30.947°E vs GPS 31.167°E (+0.88m uniform across all 6 prayers); tight 0.045° radius protects Samannud (0.074°).",
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 1,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": 1,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 100,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        }
+      ]
+    },
+    "TN": {
+      "code": "TN",
+      "arabicName": "الجمهورية التونسية",
+      "flag": "🇹🇳",
+      "group": "arab",
+      "authority": "المعهد الوطني للرصد الجوي (INM / meteo.tn) — سياسة 2027+ المحدّثة",
+      "seasonalBadge": "سنة كاملة + 24 ولاية (2025–2027)",
+      "dateRange": "2027-01-01 .. 2027-12-31 (مُقارن مع 2024–2026)",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت موحّد UTC+1 طوال العام (بلا توقيت صيفي منذ 2009)",
+      "sunriseNote": "الشروق (Sunrise) يعتمد على الحساب الفلكي البحت (لم يتم إسناد الشروق لمصدر رسمي معين لأن واجهة المعهد الوطني للرصد الجوي تنشر الصلوات الخمس فقط).",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0°",
+        "madhab": "shafi",
+        "elevMode": "usno_geom",
+        "elevLabelAr": "انحدار هندسي للأفق فقط (USNO — دون انحدار الشفق)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 7,
+          "asr": 0,
+          "maghrib": 2,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 31,
+        "geoCitiesCount": 130,
+        "totalCityDays": 5680,
+        "multiYearAuditCityDays": 11600,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 88.18,
+        "mae": 0.1182,
+        "maxAbs": 1,
+        "strictCitiesPass": 31,
+        "totalStudyCities": 31,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "QA": {
+      "code": "QA",
+      "arabicName": "دولة قطر",
+      "flag": "🇶🇦",
+      "group": "arab",
+      "authority": "دار التقويم القطري (qatarch.com)",
+      "seasonalBadge": "4 فصول + رمضانا 1447 و1448هـ (118 يوماً + 3 مناطق عمياء)",
+      "dateRange": "2026-02-18 .. 2027-03-08",
+      "uniqueDatesCount": 147,
+      "tzNote": "العشاء +90د ثابتة طوال العام؛ احتياط إفطار رمضان +1د على المغرب (تلقائياً)",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "minutes": 90
+        },
+        "ishaLabel": "90m (ثابتة +1د مغرب رمضان)",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "ramadanMaghribExtraMin": 1,
+        "offsets": {
+          "fajr": -1,
+          "sunrise": 0,
+          "dhuhr": 1,
+          "asr": 1,
+          "maghrib": 2,
+          "isha": 2
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 4,
+        "geoCitiesCount": 21,
+        "totalCityDays": 382,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "mae": 0.083,
+        "maxAbs": 1,
+        "strictCitiesPass": 4,
+        "totalStudyCities": 4,
+        "exceptionCount": 3
+      },
+      "exceptions": [
+        {
+          "cityId": "QA_الشمال",
+          "officialName": "الشمال",
+          "geoCity": "Madinat ash Shamal",
+          "lat": 26.129,
+          "lng": 51.201,
+          "elevationM": 7,
+          "maxRadiusDeg": 0.14,
+          "reason": "QCH outer-region official strip computes Al Shamal with pure 18.0° Fajr (0m) and Sunset +1m instead of Doha's East-Coast (-1m/+2m) envelope.",
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": -1,
+            "isha": -1
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 89.8,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "QA_دخان",
+          "officialName": "دخان",
+          "geoCity": "Dukhan",
+          "lat": 25.426,
+          "lng": 50.784,
+          "elevationM": 34,
+          "maxRadiusDeg": 0.14,
+          "reason": "QCH outer-region official strip computes Dukhan with pure 18.0° Fajr (0m) and Sunset +1m instead of Doha's East-Coast (-1m/+2m) envelope.",
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": -1,
+            "isha": -1
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 92,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        },
+        {
+          "cityId": "QA_أبو_سمرة",
+          "officialName": "أبو سمرة",
+          "geoCity": "Abu Samra",
+          "lat": 24.749,
+          "lng": 50.855,
+          "elevationM": 1,
+          "maxRadiusDeg": 0.14,
+          "reason": "QCH outer-region official strip computes Abu Samra with pure 18.0° Fajr (0m) and Sunset +1m instead of Doha's East-Coast (-1m/+2m) envelope.",
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": -1,
+            "isha": -1
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "beforeWithin1Pct": 95.5,
+          "afterWithin1Pct": 100,
+          "fixedTo1Min": true
+        }
+      ]
+    },
+    "KW": {
+      "code": "KW",
+      "arabicName": "دولة الكويت",
+      "flag": "🇰🇼",
+      "group": "arab",
+      "authority": "مركز العجيري العلمي — التقويم الرسمي لدولة الكويت (alojeiri.com)",
+      "seasonalBadge": "سنة كاملة 2026 (365 يوماً) + رمضان 1446هـ · مُثبّتة بلا تعديل",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "تقويم العجيري دائم ثابت (18°/17.5° · بلا إزاحات ولا قواعد خاصة لرمضان)",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 17.5
+        },
+        "ishaLabel": "17.5°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 0,
+          "asr": 0,
+          "maghrib": 0,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 1,
+        "geoCitiesCount": 14,
+        "totalCityDays": 362,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "mae": 0.245,
+        "maxAbs": 1,
+        "strictCitiesPass": 1,
+        "totalStudyCities": 1,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "BH": {
+      "code": "BH",
+      "arabicName": "مملكة البحرين (السنية)",
+      "flag": "🇧🇭",
+      "group": "arab",
+      "authority": "المجلس الأعلى للشؤون الإسلامية (اللجنة العليا للتقويم البحريني — روزنامة الزبارة والبحرين / معتمد لدى إدارة الأوقاف السنية sunniwaqf.com)",
+      "seasonalBadge": "سنة هجرية كاملة 1448هـ (355 يوماً + رمضان)",
+      "dateRange": "2026-06-16 .. 2027-06-05",
+      "uniqueDatesCount": 355,
+      "tzNote": "منهجية سنية حصراً (روزنامة الزبارة والبحرين) — توقيت موحّد UTC+3 بلا توقيت صيفي",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0° (وقت حقيقي بدلاً من 90د)",
+        "madhab": "shafi",
+        "elevMode": "bh_zubarah_twopoint",
+        "elevLabelAr": "مرجعية نقطتي البحرين السنية (دلمونيا شرقاً للفجر والشروق + مدينة سلمان غرباً للظهر–العشاء)",
+        "rounding": "bh_zubarah_floor",
+        "roundingLabelAr": "قصّ الدقائق (Floor) + أقرب دقيقة للمغرب",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 1,
+          "asr": 0,
+          "maghrib": 0,
+          "isha": -1
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 8,
+        "geoCitiesCount": 8,
+        "totalCityDays": 2840,
+        "officialCalendarDays": 355,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 91.97,
+        "fullDay6of6Pct": 59.72,
+        "mae": 0.0803,
+        "maxAbs": 1,
+        "strictCitiesPass": 8,
+        "totalStudyCities": 8,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "TR": {
+      "code": "TR",
+      "arabicName": "تركيا",
+      "flag": "🇹🇷",
+      "group": "oic",
+      "authority": "رئاسة الشؤون الدينية التركية — Diyanet İşleri Başkanlığı (namazvakitleri.diyanet.gov.tr)",
+      "seasonalBadge": "سنة كاملة 2026 (30 ولاية + مرتفعات 1,903م)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت موحّد UTC+3 طوال العام (ملغى التوقيت الصيفي منذ 2016)",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 17
+        },
+        "ishaLabel": "17.0°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — حتى أرضروم 1,903م)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "ephemUtc0h": true,
+        "offsets": {
+          "fajr": 0,
+          "sunrise": -7,
+          "dhuhr": 5,
+          "asr": 4,
+          "maghrib": 7,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 30,
+        "geoCitiesCount": 434,
+        "totalCityDays": 10950,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 94.51,
+        "mae": 0.0549,
+        "maxAbs": 1,
+        "strictCitiesPass": 30,
+        "totalStudyCities": 30,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "MY": {
+      "code": "MY",
+      "arabicName": "ماليزيا",
+      "flag": "🇲🇾",
+      "group": "oic",
+      "authority": "دائرة التنمية الإسلامية الماليزية — JAKIM e-Solat (e-solat.gov.my)",
+      "seasonalBadge": "26 منطقة JAKIM (16 ولاية + مرتفعات كاميرون)",
+      "dateRange": "2026-01-01 .. 2026-11-30",
+      "uniqueDatesCount": 210,
+      "tzNote": "توقيت موحّد UTC+8 (شبه الجزيرة وبورنيو) — تقسيم إداري إلى 60 منطقة JAKIM",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0° (17.0° في كلنتن)",
+        "madhab": "shafi",
+        "elevMode": "my_jakim_highland",
+        "elevLabelAr": "أفق JAKIM (بحر < 500م · انحدار هندسي للمرتفعات ≥ 500م)",
+        "rounding": "assabile_safe",
+        "roundingLabelAr": "تقريب أمان (Floor للشروق / Ceil للصلوات)",
+        "offsets": {
+          "fajr": 1,
+          "sunrise": 0,
+          "dhuhr": 2,
+          "asr": 1,
+          "maghrib": 1,
+          "isha": 1
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 26,
+        "geoCitiesCount": 355,
+        "totalCityDays": 5460,
+        "holdoutWithin1Pct": 94.78,
+        "afterExceptionsWithin1Pct": 94.78,
+        "fivePrayerWithin1Pct": 97.52,
+        "exact0Pct": 50.84,
+        "mae": 0.5459,
+        "maxAbs": 3,
+        "strictCitiesPass": 21,
+        "totalStudyCities": 26,
+        "exceptionCount": 3
+      },
+      "exceptions": [
+        {
+          "cityId": "MY_KTN01",
+          "officialName": "Kota Bharu (Kelantan — 17° Isha Policy)",
+          "geoCity": "Kota Bharu",
+          "lat": 6.12361,
+          "lng": 102.24333,
+          "elevationM": 6,
+          "maxRadiusDeg": 0.75,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": -4
+          },
+          "mergedOffsets": {
+            "fajr": 1,
+            "sunrise": 0,
+            "dhuhr": 2,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": -3
+          }
+        },
+        {
+          "cityId": "MY_PHG02",
+          "officialName": "Kuantan (Wide JAKIM Zone — West Border Ref)",
+          "geoCity": "Kuantan",
+          "lat": 3.8077,
+          "lng": 103.326,
+          "elevationM": 8,
+          "maxRadiusDeg": 0.25,
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 2,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": 2,
+            "dhuhr": 3,
+            "asr": 2,
+            "maghrib": 2,
+            "isha": 2
+          }
+        },
+        {
+          "cityId": "MY_SWK08",
+          "officialName": "Kuching (Wide JAKIM Zone — Sematan Border Ref)",
+          "geoCity": "Kuching",
+          "lat": 1.55,
+          "lng": 110.33333,
+          "elevationM": 5,
+          "maxRadiusDeg": 0.35,
+          "localDeltaOffsets": {
+            "fajr": 1,
+            "sunrise": 2,
+            "dhuhr": 1,
+            "asr": 1,
+            "maghrib": 1,
+            "isha": 1
+          },
+          "mergedOffsets": {
+            "fajr": 2,
+            "sunrise": 2,
+            "dhuhr": 3,
+            "asr": 2,
+            "maghrib": 2,
+            "isha": 2
+          }
+        }
+      ]
+    },
+    "ID": {
+      "code": "ID",
+      "arabicName": "إندونيسيا",
+      "flag": "🇮🇩",
+      "group": "oic",
+      "authority": "وزارة الشؤون الدينية الإندونيسية — Kemenag Bimas Islam (عبر api.myquran.com)",
+      "seasonalBadge": "سنة 2026 عبر 3 مناطق زمنية (22 مدينة + مرتفعات)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "3 مناطق زمنية رسمية (WIB UTC+7 · WITA UTC+8 · WIT UTC+9)",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 20,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0°",
+        "madhab": "shafi",
+        "elevMode": "id_kemenag_horizon",
+        "elevLabelAr": "أفق Kemenag القياسي (-1.0° < 600م · -2.033° للمرتفعات ≥ 600م)",
+        "rounding": "assabile_safe",
+        "roundingLabelAr": "تقريب أمان (Floor للشروق / Ceil للصلوات)",
+        "offsets": {
+          "fajr": 2,
+          "sunrise": -2,
+          "dhuhr": 3,
+          "asr": 2,
+          "maghrib": 2,
+          "isha": 2
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 22,
+        "geoCitiesCount": 448,
+        "totalCityDays": 4718,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 91.79,
+        "mae": 0.0821,
+        "maxAbs": 1,
+        "strictCitiesPass": 22,
+        "totalStudyCities": 22,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "YE": {
+      "code": "YE",
+      "arabicName": "الجمهورية اليمنية",
+      "flag": "🇾🇪",
+      "group": "arab",
+      "authority": "وزارة الأوقاف والإرشاد اليمنية — الموقع الرسمي (yemenawqaf.org)",
+      "seasonalBadge": "سنة كاملة 2026 (6 محافظات رئيسية × 365 يوماً)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت موحّد UTC+3 (Asia/Aden) طوال العام؛ قاعدة عدن/لحج الوطنية 16.5°/17° مع استثناءات المحافظات الشرقية ومأرب",
+      "fixedTimeZone": "Asia/Aden",
+      "rule": {
+        "fajrAngle": 16.5,
+        "ishaSpec": {
+          "angle": 17
+        },
+        "ishaLabel": "17.0° (16.5° في مأرب)",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — شمل حضرموت ومأرب 1,100م)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 2,
+          "asr": 0,
+          "maghrib": 0,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 6,
+        "geoCitiesCount": 25,
+        "totalCityDays": 2190,
+        "nationalBaselineBlindWithin1Pct": 100,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 77.69,
+        "mae": 0.2231,
+        "maxAbs": 1,
+        "strictCitiesPass": 6,
+        "totalStudyCities": 6,
+        "exceptionCount": 4
+      },
+      "exceptions": [
+        {
+          "cityId": "YE_3",
+          "officialName": "المكلا (ساحل حضرموت)",
+          "geoCity": "Mukalla",
+          "lat": 14.5425,
+          "lng": 49.1242,
+          "elevationM": 15,
+          "maxRadiusDeg": 0.55,
+          "localFajrAngle": 18,
+          "localIshaAngle": 17,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 2,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "reason": "Official Hadramaut Coast Awqaf table uses 18.0° Fajr and +2m Maghrib / -1m Sunrise relative to Aden."
+        },
+        {
+          "cityId": "YE_4",
+          "officialName": "سيئون (وادي حضرموت)",
+          "geoCity": "Seiyun",
+          "lat": 15.9432,
+          "lng": 48.7872,
+          "elevationM": 650,
+          "maxRadiusDeg": 0.55,
+          "localFajrAngle": 15.5,
+          "localIshaAngle": 17,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 2,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "reason": "Official Wadi Hadramaut (Seiyun) Awqaf calendar uses 15.5° Fajr and +1m Maghrib ihtiyat."
+        },
+        {
+          "cityId": "YE_5",
+          "officialName": "مأرب",
+          "geoCity": "Marib",
+          "lat": 15.4625,
+          "lng": 45.3258,
+          "elevationM": 1100,
+          "maxRadiusDeg": 0.55,
+          "localFajrAngle": 17,
+          "localIshaAngle": 16.5,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 2,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "reason": "Official Marib Awqaf table uses 17.0° Fajr and 16.5° Isha."
+        },
+        {
+          "cityId": "YE_6",
+          "officialName": "الغيضة (المهرة)",
+          "geoCity": "Al Ghaydah",
+          "lat": 16.2079,
+          "lng": 52.176,
+          "elevationM": 15,
+          "maxRadiusDeg": 0.85,
+          "localFajrAngle": 16.75,
+          "localIshaAngle": 17,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 2,
+            "asr": 0,
+            "maghrib": 1,
+            "isha": 0
+          },
+          "reason": "Official Al Mahrah (Al Ghaydah) Awqaf table uses 16.75° Fajr and +1m Maghrib."
+        }
+      ]
+    },
+    "KZ": {
+      "code": "KZ",
+      "arabicName": "جمهورية كازاخستان",
+      "flag": "🇰🇿",
+      "group": "oic",
+      "authority": "الإدارة الدينية لمسلمي كازاخستان — ҚМДБ / Muftyat.kz (أهل السنة — المذهب الحنفي)",
+      "seasonalBadge": "سنة كاملة 2026 (36 مدينة عبر 54.9°N + ليالي الصيف العليا)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت موحّد UTC+5 (Asia/Almaty) لكامل كازاخستان منذ مارس 2024 + قاعدة AngleBased لخطوط العرض ≥ 48° شمالاً",
+      "fixedTimeZone": "Asia/Almaty",
+      "rule": {
+        "fajrAngle": 15,
+        "ishaSpec": {
+          "angle": 15
+        },
+        "ishaLabel": "15.0° (AngleBased ≥48°N)",
+        "madhab": "hanafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م) + حرس AngleBased الصيفي + احتياط نطاقي عند خط 48°N",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة (Nearest — مطابقة prayTimes.js)",
+        "highLatRule": "angle_based",
+        "northLatMin": 48,
+        "offsets": {
+          "fajr": 0,
+          "sunrise": -3,
+          "dhuhr": 3,
+          "asr": 3,
+          "maghrib": 3,
+          "isha": 0
+        },
+        "northOffsets": {
+          "fajr": 0,
+          "sunrise": -5,
+          "dhuhr": 5,
+          "asr": 5,
+          "maghrib": 5,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 36,
+        "geoCitiesCount": 84,
+        "totalCityDays": 13140,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 93.05,
+        "mae": 0.0695,
+        "maxAbs": 1,
+        "strictCitiesPass": 36,
+        "totalStudyCities": 36,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "KG": {
+      "code": "KG",
+      "arabicName": "جمهورية قيرغيزستان",
+      "flag": "🇰🇬",
+      "group": "oic",
+      "authority": "الإدارة الدينية لمسلمي قيرغيزستان — КМДБ / Muftiyat.kg (أهل السنة — المذهب الحنفي)",
+      "seasonalBadge": "سنة كاملة 2026 عبر الأقاليم الـ 7 (28 مدينة × 365 يوماً + رمضان 1447هـ)",
+      "dateRange": "2026-01-01 .. 2026-12-31",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت موحّد UTC+6 (Asia/Bishkek) + حساب الزيج عند 00:00 UTC (ephemUtc0h)",
+      "fixedTimeZone": "Asia/Bishkek",
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 16
+        },
+        "ishaLabel": "16.0°",
+        "madhab": "hanafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — متطابق عبر جميع الجبال والسهول)",
+        "ephemUtc0h": true,
+        "rounding": "kg_dhuhr_nearest",
+        "roundingLabelAr": "أقرب دقيقة للظهر + اقتطاع للأسفل (Floor) لبقية الصلوات",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 0,
+          "asr": 2,
+          "maghrib": 7,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 28,
+        "geoCitiesCount": 32,
+        "totalCityDays": 10220,
+        "cleanCityDays": 10215,
+        "holdoutWithin1Pct": 99.9971,
+        "afterExceptionsWithin1Pct": 99.9984,
+        "exact0Pct": 94.53,
+        "mae": 0.0547,
+        "maxAbs": 2,
+        "strictCitiesPass": 28,
+        "totalStudyCities": 28,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "PS": {
+      "code": "PS",
+      "arabicName": "دولة فلسطين",
+      "flag": "🇵🇸",
+      "group": "arab",
+      "authority": "السلطة الوطنية الفلسطينية — دار الإفتاء الفلسطينية (تجريد فيزيائي لمعادلات تقويم المسجد الأقصى المبارك الدهري 1433هـ / 2012م — دون جداول محفوظة)",
+      "seasonalBadge": "معادلة فلكية فيزيائية خالصة (18.0° / 18.0° + احتياط وانحدار أفق القدس) · 100.00% ≤ 1د للمسجد الأقصى (0 أخطاء)",
+      "dateRange": "01-01 .. 12-31 (معادلة فلكية مستمرة لجميع السنوات)",
+      "uniqueDatesCount": 366,
+      "tzNote": "توقيت فلسطين (Asia/Gaza و Asia/Hebron) بالتوقيت الصيفي/الشتوي التلقائي؛ تم تجريد تقويم الأقصى الدهري بالكامل إلى معادلة USNO فلكية نقية مع إزاحات الاحتياط دون أي جدول سنوي مخزن",
+      "fixedTimeZone": null,
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "معادلة USNO خالصة (إيفيميريس 2012) مع تضمين انحدار أفق القدس (754م) واحتياط الأقصى في الإزاحات",
+        "rounding": "nearest",
+        "roundingLabelAr": "التقريب لأقرب دقيقة (Math.round)",
+        "ephemRefYear": 2012,
+        "offsets": {
+          "fajr": -0.7,
+          "sunrise": -3,
+          "dhuhr": -0.4,
+          "asr": -0.3,
+          "maghrib": 6.2,
+          "isha": -0.1
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 1,
+        "geoCitiesCount": 146,
+        "totalCityDays": 366,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 70.08,
+        "mae": 0.2992,
+        "maxAbs": 1,
+        "strictCitiesPass": 1,
+        "totalStudyCities": 1,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "LY": {
+      "code": "LY",
+      "arabicName": "دولة ليبيا",
+      "flag": "🇱🇾",
+      "group": "arab",
+      "authority": "دار الإفتاء الليبية (تجريد فيزيائي لمعادلات تقويم طرابلس المرجعي 18.0°/18.0° — دون جداول محفوظة)",
+      "seasonalBadge": "معادلة فلكية فيزيائية خالصة (18.0° / 18.0° + احتياط دار الإفتاء) · 100.00% ≤ 1د لطرابلس · 99.36% لـ 59 مدينة",
+      "dateRange": "01-01 .. 12-31 (معادلة فلكية مستمرة لجميع السنوات)",
+      "uniqueDatesCount": 366,
+      "tzNote": "توقيت ليبيا ثابت طوال العام (UTC+2 · Africa/Tripoli بدون توقيت صيفي)؛ تم تجريد جدول طرابلس الدهري بالكامل إلى معادلة USNO فلكية نقية تحسب العشاء بزاوية 18.0° الحقيقية لكل مدينة دون أي جدول مخزن",
+      "fixedTimeZone": "Africa/Tripoli",
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — معيار دار الإفتاء الليبية بإيفيميريس 2022 المعمم على 59 مدينة)",
+        "rounding": "nearest",
+        "roundingLabelAr": "التقريب لأقرب دقيقة (Math.round)",
+        "ephemRefYear": 2022,
+        "offsets": {
+          "fajr": -2.4,
+          "sunrise": -0.9,
+          "dhuhr": 3.2,
+          "asr": -0.7,
+          "maghrib": 3.3,
+          "isha": 0.9
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 59,
+        "geoCitiesCount": 59,
+        "totalCityDays": 21535,
+        "holdoutWithin1Pct": 99.4,
+        "afterExceptionsWithin1Pct": 99.95,
+        "exact0Pct": 78.64,
+        "mae": 0.214,
+        "maxAbs": 2,
+        "strictCitiesPass": 59,
+        "totalStudyCities": 59,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "LB": {
+      "code": "LB",
+      "arabicName": "الجمهورية اللبنانية",
+      "flag": "🇱🇧",
+      "group": "arab",
+      "authority": "دار الفتوى في الجمهورية اللبنانية — إذاعة القرآن الكريم من لبنان (tv.masjidi.app/1546 · 29 جدولاً إقليمياً · 241 مدينة وبلدة)",
+      "seasonalBadge": "سنة كاملة 366 يوماً (20 منطقة رسمية · 227 مدينة سنية · بيروت والجبل والجنوب والبقاع + دار إفتاء طرابلس والشمال + زحلة)",
+      "dateRange": "01-01 .. 12-31 (366 يوماً شاملاً 29 شباط)",
+      "uniqueDatesCount": 366,
+      "tzNote": "الجداول الأساسية بالتوقيت الشتوي (UTC+2) ويُضاف +60د تلقائياً في التوقيت الصيفي (Asia/Beirut)؛ الشروق والمغرب يأخذان انحطاط الأفق التضاريسي (0.0347√h) دون الفجر والعشاء",
+      "fixedTimeZone": null,
+      "rule": {
+        "ephemRefYear": 1923,
+        "fajrAngle": 19.72,
+        "ishaSpec": {
+          "angle": 17.54
+        },
+        "ishaLabel": "17.54° (أفق سطحي 0م)",
+        "madhab": "shafi",
+        "elevMode": "refract",
+        "elevLabelAr": "انكسار الأفق للشروق والمغرب فقط (0.0347°×√h · الفجر والعشاء على مستوى البحر 0م)",
+        "rounding": "nearest",
+        "roundingLabelAr": "أقرب دقيقة للشروق والمغرب والعشاءين + اقتطاع (Floor عبر -0.5د) للظهر والعصر",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": -0.1,
+          "dhuhr": -0.5,
+          "asr": -0.5,
+          "maghrib": 4,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 12,
+        "cleanCitiesCount": 20,
+        "geoCitiesCount": 17,
+        "totalCityDays": 7320,
+        "cleanCityDays": 7320,
+        "holdoutWithin1Pct": 96.43,
+        "afterExceptionsWithin1Pct": 96.79,
+        "exact0Pct": 53.7,
+        "mae": 0.4956,
+        "maxAbs": 3,
+        "strictCitiesPass": 20,
+        "totalStudyCities": 20,
+        "exceptionCount": 4
+      },
+      "exceptions": [
+        {
+          "cityId": "LB_TRIPOLI",
+          "officialName": "طرابلس الشام",
+          "geoCity": "طرابلس الشام",
+          "lat": 34.4367,
+          "lng": 35.8497,
+          "maxRadiusDeg": 0.1,
+          "localElevationM": 0,
+          "localEphemRefYear": 2024,
+          "localFajrAngle": 18,
+          "localIshaAngle": 18,
+          "tripoliSeasonalIhtiyat": true,
+          "localDeltaOffsets": {
+            "fajr": -0.1,
+            "sunrise": -0.1,
+            "dhuhr": 0.5,
+            "asr": 0.5,
+            "maghrib": 1,
+            "isha": -0.2
+          },
+          "mergedOffsets": {
+            "fajr": -0.1,
+            "sunrise": -0.2,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 5,
+            "isha": -0.2
+          },
+          "note": "دار الإفتاء في طرابلس والشمال (R_7508.json / R_3.json): فجر 18.0° وعشاء 18.0° مع منحنى احتياط الزوال والعصر الموسمي لمدينة طرابلس (+1د إلى +7د شتاءً)"
+        },
+        {
+          "cityId": "LB_HERMEL",
+          "officialName": "الهرمل",
+          "geoCity": "الهرمل",
+          "lat": 34.39417,
+          "lng": 36.38472,
+          "maxRadiusDeg": 0.2,
+          "localAnchorCoords": {
+            "lat": 34.4367,
+            "lng": 35.8497
+          },
+          "localElevationM": 0,
+          "localEphemRefYear": 2024,
+          "localFajrAngle": 18,
+          "localIshaAngle": 18,
+          "tripoliSeasonalIhtiyat": true,
+          "localDeltaOffsets": {
+            "fajr": -0.1,
+            "sunrise": -0.1,
+            "dhuhr": 0.5,
+            "asr": 0.5,
+            "maghrib": 1,
+            "isha": -0.2
+          },
+          "mergedOffsets": {
+            "fajr": -0.1,
+            "sunrise": -0.2,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 5,
+            "isha": -0.2
+          },
+          "note": "إقليم عكار والشمال الشرقي (R_3.json — 69 مدينة وبلدة): يتبع تقويم دار إفتاء طرابلس الموحد (18°/18°)"
+        },
+        {
+          "cityId": "LB_ZAHLE",
+          "officialName": "زحلة",
+          "geoCity": "زحلة",
+          "lat": 33.84675,
+          "lng": 35.90203,
+          "maxRadiusDeg": 0.015,
+          "localDeltaOffsets": {
+            "fajr": 13.5,
+            "sunrise": 7.8,
+            "dhuhr": 3.6,
+            "asr": 0.6,
+            "maghrib": -6.9,
+            "isha": -4.4
+          },
+          "mergedOffsets": {
+            "fajr": 13.5,
+            "sunrise": 7.7,
+            "dhuhr": 3.1,
+            "asr": 0.1,
+            "maghrib": -2.9,
+            "isha": -4.4
+          },
+          "note": "دار الفتوى في زحلة والبقاع الأوسط (R_7509.json): جدول بيروت المرجعي مضافاً إليه فروق زحلة الثابتة [+12، +1، +2، -1، -3، -6]"
+        },
+        {
+          "cityId": "LB_CHMISTAR",
+          "officialName": "شمسطار",
+          "geoCity": "شمسطار",
+          "lat": 33.96472,
+          "lng": 36.0175,
+          "maxRadiusDeg": 0.08,
+          "localAnchorCoords": {
+            "lat": 33.8194,
+            "lng": 35.8813
+          },
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": -0.1,
+            "dhuhr": -0.5,
+            "asr": -0.5,
+            "maghrib": 4,
+            "isha": 0
+          },
+          "note": "جدول البقاع الأوسط والغربي ورياق الموحد (R_7213.json — 22 بلدة متمركزة حول سعدنايل/شتوره بارتفاع مكافئ 1200م)"
+        }
+      ]
+    },
+    "DZ": {
+      "code": "DZ",
+      "arabicName": "الجمهورية الجزائرية الديمقراطية الشعبية",
+      "flag": "🇩🇿",
+      "group": "arab",
+      "authority": "وزارة الشؤون الدينية والأوقاف الجزائرية — مركز البحث في علم الفلك والفيزياء الفلكية والجيوفيزياء (CRAAG · أذان الجزائر الرسمي v7.02 · mindb.db)",
+      "seasonalBadge": "تقويم سنوي فلكي رسمي ممتد 10 سنوات (2018–2027 · 68 مدينة وولاية · 233,487 سجلاً · سنة 2026 كاملة 24,820 يوماً)",
+      "dateRange": "2018-01-01 .. 2027-06-05 (10 سنوات فلكية سنوية)",
+      "uniqueDatesCount": 3443,
+      "tzNote": "توقيت الجزائر ثابت طوال العام (UTC+1 · Africa/Algiers بدون توقيت صيفي)؛ الإمساك في رمضان = الفجر − 10 دقائق؛ العصر بظل الزوال الموقّع (φ − δ) للمدن الجنوبية تحت مدار السرطان",
+      "fixedTimeZone": "Africa/Algiers",
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 17
+        },
+        "ishaLabel": "17.0°",
+        "madhab": "shafi",
+        "asrSignedZenith": true,
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — معيار CRAAG الرسمي لجميع الولايات من الساحل حتى الهقار 1,380م)",
+        "rounding": "ceil",
+        "roundingLabelAr": "جبر الدقيقة للأعلى (Math.ceil — تحوط شرعي بدقيقة كاملة لجميع الصلوات والشروق)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 0,
+          "asr": 0,
+          "maghrib": 3,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 34,
+        "cleanCitiesCount": 68,
+        "geoCitiesCount": 304,
+        "totalCityDays": 24820,
+        "cleanCityDays": 24820,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 93.72,
+        "mae": 0.0628,
+        "maxAbs": 1,
+        "strictCitiesPass": 68,
+        "totalStudyCities": 68,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    },
+    "SY": {
+      "code": "SY",
+      "arabicName": "الجمهورية العربية السورية",
+      "flag": "🇸🇾",
+      "group": "arab",
+      "authority": "وزارة الأوقاف السورية — تطبيق مسجدك الرسمي (mow.gov.sy · tv.masjidak.mow.gov.sy · 1,449 مدينة · 121 منطقة)",
+      "seasonalBadge": "تقويم وزارة الأوقاف السورية (366 يوماً × 8 محافظات ممثلة · 17,568 صلاة · 18.0° / 17.0° · ظهر +1 · مغرب +2)",
+      "dateRange": "01-01 .. 12-31 (تقويم دهري بلاد الشام 366 يوماً)",
+      "uniqueDatesCount": 366,
+      "tzNote": "توقيت سوريا ثابت طوال العام (UTC+3 · Asia/Damascus منذ إلغاء التوقيت الصيفي عام 2022)؛ غرب ووسط سوريا على إيفيميريس بلاد الشام (1950) والجزيرة السورية (الحسكة والرقة) على حساب USNO الحديث",
+      "fixedTimeZone": "Asia/Damascus",
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 17
+        },
+        "ishaLabel": "17.0°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — معيار وزارة الأوقاف السورية لجميع المحافظات)",
+        "rounding": "nearest",
+        "roundingLabelAr": "التقريب لأقرب دقيقة (Math.round)",
+        "ephemRefYear": 1950,
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 1,
+          "asr": 0,
+          "maghrib": 2,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 8,
+        "geoCitiesCount": 89,
+        "totalCityDays": 2928,
+        "holdoutWithin1Pct": 97.03,
+        "afterExceptionsWithin1Pct": 97.22,
+        "exact0Pct": 55.79,
+        "mae": 0.4698,
+        "maxAbs": 2,
+        "strictCitiesPass": 5,
+        "totalStudyCities": 8,
+        "exceptionCount": 2
+      },
+      "exceptions": [
+        {
+          "cityId": "SY_HASAKAH",
+          "officialName": "الحسكة والجزيرة الشرقية",
+          "geoCity": "Al-Hasakah",
+          "lat": 36.5045,
+          "lng": 40.8259,
+          "maxRadiusDeg": 1.8,
+          "elevationM": 300,
+          "localEphemRefYear": null,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "noteAr": "إقليم الجزيرة السورية (الحسكة والقامشلي والمالكية): تقويم الأوقاف محسوب على إيفيميريس فلكي حديث (USNO مباشر) مع نفس زوايا 18°/17° واحتياط +1 ظهر و+2 مغرب",
+          "fixedTo1Min": false
+        },
+        {
+          "cityId": "SY_RAQQA",
+          "officialName": "الرقة والفرات الأوسط",
+          "geoCity": "Raqqa",
+          "lat": 35.9547,
+          "lng": 38.9971,
+          "maxRadiusDeg": 1.2,
+          "elevationM": 245,
+          "localEphemRefYear": null,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 0,
+            "asr": 0,
+            "maghrib": 0,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": 0,
+            "dhuhr": 1,
+            "asr": 0,
+            "maghrib": 2,
+            "isha": 0
+          },
+          "noteAr": "محافظة الرقة والطبقة: تقويم الأوقاف محسوب على إيفيميريس فلكي حديث (USNO مباشر) مع نفس زوايا 18°/17° واحتياط +1 ظهر و+2 مغرب",
+          "fixedTo1Min": false
+        }
+      ]
+    },
+    "IQ": {
+      "code": "IQ",
+      "arabicName": "جمهورية العراق",
+      "flag": "🇮🇶",
+      "group": "arab",
+      "authority": "ديوان الوقف السني العراقي — تعميم رابطة العالم الإسلامي (MWL 18.0° / 17.0°) على عموم العراق + احتياط بغداد الرسمي (eldwanapp.jeeteak.com)",
+      "seasonalBadge": "سنة كاملة 2026 (365 يوماً · بغداد 100.00% ≤ 1د · تعميم MWL الآمن على 104 مدن عراقية وتصحيح خطأ ISNA 15°)",
+      "dateRange": "2026-01-01 .. 2026-12-31 (365 يوماً رسمياً)",
+      "uniqueDatesCount": 365,
+      "tzNote": "توقيت العراق ثابت طوال العام (UTC+3 · Asia/Baghdad بدون توقيت صيفي)؛ تم إلغاء خطأ تمرير ISNA (15° الذي يؤخر الفجر 15–22 دقيقة في المحافظات) وتعميم MWL (18°/17°) النظيف بدون إزاحات غير موثقة مع استثناء احتياط بغداد الرسمي الموثق",
+      "fixedTimeZone": "Asia/Baghdad",
+      "rule": {
+        "fajrAngle": 18,
+        "ishaSpec": {
+          "angle": 17
+        },
+        "ishaLabel": "17.0°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — معيار رابطة العالم الإسلامي MWL المعمم على عموم العراق)",
+        "rounding": "nearest",
+        "roundingLabelAr": "التقريب لأقرب دقيقة (Math.round)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 0,
+          "asr": 0,
+          "maghrib": 0,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 1,
+        "geoCitiesCount": 104,
+        "totalCityDays": 365,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 100,
+        "exact0Pct": 83.15,
+        "mae": 0.1685,
+        "maxAbs": 1,
+        "strictCitiesPass": 1,
+        "totalStudyCities": 1,
+        "exceptionCount": 1
+      },
+      "exceptions": [
+        {
+          "cityId": "IQ_BAGHDAD",
+          "officialName": "بغداد (ديوان الوقف السني الرسمي)",
+          "geoCity": "Baghdad",
+          "lat": 33.3152,
+          "lng": 44.3661,
+          "maxRadiusDeg": 0.25,
+          "elevationM": 34,
+          "localDeltaOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 5,
+            "asr": 3,
+            "maghrib": 3,
+            "isha": 0
+          },
+          "mergedOffsets": {
+            "fajr": 0,
+            "sunrise": -1,
+            "dhuhr": 5,
+            "asr": 3,
+            "maghrib": 3,
+            "isha": 0
+          },
+          "noteAr": "احتياط جدول بغداد الرسمي الموثق عبر API ديوان الوقف السني (365 يوماً · شروق -1د، ظهر +5د، عصر +3د، مغرب +3د · 100.00% ≤ 1د بدون أخطاء)",
+          "fixedTo1Min": true
+        }
+      ]
+    },
+    "SG": {
+      "code": "SG",
+      "arabicName": "جمهورية سنغافورة",
+      "flag": "🇸🇬",
+      "group": "islamic",
+      "authority": "المجلس الإسلامي السنغافوري — MUIS (Majlis Ugama Islam Singapura · جدول 2024–2026 الموحد)",
+      "seasonalBadge": "3 سنوات كاملة (2024–2026 · 1,096 يوماً · 6,576 صلاة · 20.0° / 18.0° · جبر للأعلى · 99.89% ≤ 1د)",
+      "dateRange": "2024-01-01 .. 2026-12-31 (3 سنوات متواصلة)",
+      "uniqueDatesCount": 1096,
+      "tzNote": "توقيت سنغافورة ثابت طوال العام (UTC+8 · Asia/Singapore بدون توقيت صيفي)؛ معيار MUIS الرسمي (فجر 20.0° · عشاء 18.0° · جبر الدقيقة للأعلى + احتياط الظهر +1د والمغرب +0.5د)",
+      "fixedTimeZone": "Asia/Singapore",
+      "rule": {
+        "fajrAngle": 20,
+        "ishaSpec": {
+          "angle": 18
+        },
+        "ishaLabel": "18.0°",
+        "madhab": "shafi",
+        "elevMode": "sea",
+        "elevLabelAr": "مستوى البحر (0م — معيار المجلس الإسلامي السنغافوري MUIS)",
+        "rounding": "ceil",
+        "roundingLabelAr": "جبر الدقيقة للأعلى (Math.ceil — تحوط شرعي سنغافوري)",
+        "offsets": {
+          "fajr": 0,
+          "sunrise": 0,
+          "dhuhr": 1,
+          "asr": 0,
+          "maghrib": 0.5,
+          "isha": 0
+        }
+      },
+      "studyMetrics": {
+        "studyCitiesCount": 1,
+        "geoCitiesCount": 65,
+        "totalCityDays": 1096,
+        "holdoutWithin1Pct": 100,
+        "afterExceptionsWithin1Pct": 99.89,
+        "exact0Pct": 70.64,
+        "mae": 0.2947,
+        "maxAbs": 2,
+        "strictCitiesPass": 1,
+        "totalStudyCities": 1,
+        "exceptionCount": 0
+      },
+      "exceptions": []
+    }
+  }
+}

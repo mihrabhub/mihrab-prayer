@@ -1,0 +1,321 @@
+//! Pure astronomical prayer-time solver, solar position, and Qibla calculations.
+
+use chrono::{Datelike, NaiveDate, TimeZone};
+use chrono_tz::Tz;
+
+use crate::calibrated;
+use crate::error::PrayerError;
+use crate::ramadan;
+use crate::types::{
+    AsrMadhhab, CalculationConfig, CalculationSource, HighLatitudeRule, Location, PrayerDay,
+    PrayerInstant, QiblaInfo, RoundingMode, Shafaq, SolarPosition, TwilightModel,
+};
+
+const RAD: f64 = std::f64::consts::PI / 180.0;
+const MIN_MS: f64 = 60_000.0;
+const KAABA_LAT: f64 = 21.422487;
+const KAABA_LNG: f64 = 39.826206;
+const EARTH_RADIUS_KM: f64 = 6_371.0088;
+
+/// Computes topocentric solar altitude, declination, and hour angle at `timestamp_ms` (UTC).
+pub fn solar_position(timestamp_ms: f64, latitude: f64, longitude: f64) -> SolarPosition {
+    let (altitude_deg, declination_deg, hour_angle_deg) =
+        calibrated::horizontal(timestamp_ms, latitude, longitude);
+    SolarPosition {
+        altitude_deg,
+        declination_deg,
+        hour_angle_deg,
+    }
+}
+
+/// Computes Great-Circle Qibla bearing (`0..360°`) and Haversine distance (km) to the Kaaba.
+pub fn qibla(latitude: f64, longitude: f64) -> Result<QiblaInfo, PrayerError> {
+    if !latitude.is_finite() || latitude.abs() > 90.0 || !longitude.is_finite() || longitude.abs() > 180.0 {
+        return Err(PrayerError::InvalidCoordinates {
+            lat: latitude.to_string(),
+            lng: longitude.to_string(),
+        });
+    }
+    let phi1 = latitude * RAD;
+    let phi2 = KAABA_LAT * RAD;
+    let d_phi = (KAABA_LAT - latitude) * RAD;
+    let d_lam = (KAABA_LNG - longitude) * RAD;
+
+    let y = d_lam.sin();
+    let x = phi1.cos() * phi2.tan() - phi1.sin() * d_lam.cos();
+    let bearing_deg = (y.atan2(x) / RAD).rem_euclid(360.0);
+
+    let a = (d_phi / 2.0).sin().powi(2) + phi1.cos() * phi2.cos() * (d_lam / 2.0).sin().powi(2);
+    let distance_km = 2.0 * EARTH_RADIUS_KM * a.sqrt().min(1.0).asin();
+
+    Ok(QiblaInfo {
+        bearing_deg,
+        distance_km,
+    })
+}
+
+pub(crate) fn local_midnight_ms(date: NaiveDate, tz: Tz) -> Result<f64, PrayerError> {
+    let naive = date
+        .and_hms_opt(0, 0, 0)
+        .ok_or_else(|| PrayerError::InvalidDate(date.to_string()))?;
+    let dt = match tz.from_local_datetime(&naive) {
+        chrono::LocalResult::Single(d) => d,
+        chrono::LocalResult::Ambiguous(d, _) => d,
+        chrono::LocalResult::None => {
+            // DST spring-forward gap at midnight: anchor from 01:00 and subtract 1h.
+            let n1 = date
+                .and_hms_opt(1, 0, 0)
+                .ok_or_else(|| PrayerError::InvalidDate(date.to_string()))?;
+            let d1 = tz
+                .from_local_datetime(&n1)
+                .earliest()
+                .ok_or_else(|| PrayerError::InvalidDate(date.to_string()))?;
+            return Ok((d1.timestamp_millis() - 3_600_000) as f64);
+        }
+    };
+    Ok(dt.timestamp_millis() as f64)
+}
+
+pub(crate) fn apply_rounding(minutes: f64, mode: RoundingMode) -> f64 {
+    match mode {
+        RoundingMode::None => minutes,
+        RoundingMode::Floor => minutes.floor(),
+        RoundingMode::Nearest => (minutes + 0.5).floor(),
+        RoundingMode::Ceil => minutes.ceil(),
+    }
+}
+
+pub(crate) fn make_instant(midnight_ms: f64, raw_minutes: Option<f64>, offset_min: f64, mode: RoundingMode) -> PrayerInstant {
+    let Some(v) = raw_minutes else {
+        return PrayerInstant::none();
+    };
+    let m = apply_rounding(v + offset_min, mode);
+    PrayerInstant::at(m, (midnight_ms + m * MIN_MS).round() as i64)
+}
+
+// Moonsighting Committee Worldwide seasonal twilight, as implemented in adhan-js (Astronomical.ts,
+// MIT license, https://github.com/batoulapps/adhan-js). Returns minutes before sunrise (fajr) or after sunset
+// (isha) for a latitude and day of the year.
+fn days_since_solstice(day_of_year: i32, year: i32, lat: f64) -> i32 {
+    let leap = NaiveDate::from_ymd_opt(year, 2, 29).is_some();
+    let days_in_year = if leap { 366 } else { 365 };
+    if lat >= 0.0 {
+        let d = day_of_year + 10;
+        if d >= days_in_year { d - days_in_year } else { d }
+    } else {
+        let d = day_of_year - if leap { 173 } else { 172 };
+        if d < 0 { d + days_in_year } else { d }
+    }
+}
+
+fn seasonal(a: f64, b: f64, c: f64, d: f64, dyy: i32) -> f64 {
+    let t = dyy as f64;
+    if dyy < 91 {
+        a + (b - a) / 91.0 * t
+    } else if dyy < 137 {
+        b + (c - b) / 46.0 * (t - 91.0)
+    } else if dyy < 183 {
+        c + (d - c) / 46.0 * (t - 137.0)
+    } else if dyy < 229 {
+        d + (c - d) / 46.0 * (t - 183.0)
+    } else if dyy < 275 {
+        c + (b - c) / 46.0 * (t - 229.0)
+    } else {
+        b + (a - b) / 91.0 * (t - 275.0)
+    }
+}
+
+/// Seconds-rounded minutes, as the reference adds `Math.round(adjustment * 60)` seconds.
+fn whole_seconds(minutes: f64) -> f64 {
+    (minutes * 60.0).round() / 60.0
+}
+
+pub(crate) fn msc_morning_minutes(lat: f64, date: NaiveDate) -> f64 {
+    let l = lat.abs();
+    let a = 75.0 + 28.65 / 55.0 * l;
+    let b = 75.0 + 19.44 / 55.0 * l;
+    let c = 75.0 + 32.74 / 55.0 * l;
+    let d = 75.0 + 48.1 / 55.0 * l;
+    whole_seconds(seasonal(a, b, c, d, days_since_solstice(date.ordinal() as i32, date.year(), lat)))
+}
+
+pub(crate) fn msc_evening_minutes(lat: f64, date: NaiveDate, shafaq: Shafaq) -> f64 {
+    let l = lat.abs();
+    let (a, b, c, d) = match shafaq {
+        Shafaq::Ahmer => (62.0 + 17.4 / 55.0 * l, 62.0 - 7.16 / 55.0 * l, 62.0 + 5.12 / 55.0 * l, 62.0 + 19.44 / 55.0 * l),
+        Shafaq::Abyad => (75.0 + 25.6 / 55.0 * l, 75.0 + 7.16 / 55.0 * l, 75.0 + 36.84 / 55.0 * l, 75.0 + 81.84 / 55.0 * l),
+        Shafaq::General => (75.0 + 25.6 / 55.0 * l, 75.0 + 2.05 / 55.0 * l, 75.0 - 9.21 / 55.0 * l, 75.0 + 6.14 / 55.0 * l),
+    };
+    whole_seconds(seasonal(a, b, c, d, days_since_solstice(date.ordinal() as i32, date.year(), lat)))
+}
+
+fn solve_noon(midnight_ms: f64, lat: f64, lng: f64) -> f64 {
+    let mut n = midnight_ms + 43_200_000.0;
+    for _ in 0..6 {
+        n -= calibrated::horizontal(n, lat, lng).2 * 4.0 * MIN_MS;
+    }
+    (n - midnight_ms) / MIN_MS
+}
+
+fn solve_altitude(midnight_ms: f64, lat: f64, lng: f64, target_deg: f64, mut lo: f64, mut hi: f64, rising: bool) -> Option<f64> {
+    let eval = |m: f64| calibrated::horizontal(midnight_ms + m * MIN_MS, lat, lng).0 - target_deg;
+    let flo = eval(lo);
+    let fhi = eval(hi);
+    if (flo > 0.0 && fhi > 0.0) || (flo < 0.0 && fhi < 0.0) {
+        return None;
+    }
+    for _ in 0..26 {
+        let mid = 0.5 * (lo + hi);
+        let fm = eval(mid);
+        if (rising && fm < 0.0) || (!rising && fm > 0.0) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    Some(0.5 * (lo + hi))
+}
+
+/// Calculates a full day of prayer times using the pure astronomical solver with all `CalculationConfig` options.
+pub fn calculate_astronomical_day(
+    loc: &Location,
+    date: NaiveDate,
+    config: &CalculationConfig,
+) -> Result<PrayerDay, PrayerError> {
+    loc.validate()?;
+    config.validate()?;
+
+    let tz: Tz = loc
+        .time_zone
+        .parse()
+        .map_err(|_| PrayerError::InvalidTimeZone(loc.time_zone.clone()))?;
+    let mid = local_midnight_ms(date, tz)?;
+    let date_str = date.format("%Y-%m-%d").to_string();
+    let is_ramadan = ramadan::is_ramadan(&date_str).unwrap_or(false);
+
+    let lat = loc.latitude;
+    let lng = loc.longitude;
+    let noon = solve_noon(mid, lat, lng);
+
+    let elev_dip = config.horizon.elevation_dip(loc.elevation_m);
+    let twilight_dip = if config.horizon.apply_elevation_to_twilight {
+        elev_dip
+    } else {
+        0.0
+    };
+
+    let sunrise_alt = -(config.horizon.sunrise_dip_deg + elev_dip);
+    let sunset_alt = -(config.horizon.sunset_dip_deg + elev_dip);
+    let fajr_alt = -(config.fajr_angle + twilight_dip);
+    let isha_alt = -(config.isha_angle + twilight_dip);
+
+    let sunrise_raw = solve_altitude(mid, lat, lng, sunrise_alt, (noon - 720.0).max(0.0), noon, true);
+    let maghrib_raw = solve_altitude(mid, lat, lng, sunset_alt, noon, (noon + 720.0).min(1440.0), false);
+
+    // Asr altitude from solar declination at local solar noon.
+    let (_, dec_noon, _) = calibrated::horizontal(mid + noon * MIN_MS, lat, lng);
+    let shadow = match config.asr_madhhab {
+        AsrMadhhab::Shafii => 1.0,
+        AsrMadhhab::Hanafi => 2.0,
+    };
+    let asr_alt = (1.0 / (shadow + ((lat - dec_noon).abs() * RAD).tan())).atan() / RAD;
+    let asr_raw = solve_altitude(mid, lat, lng, asr_alt, noon, maghrib_raw.unwrap_or(1380.0), false);
+
+    // Night duration (sunset to next sunrise ~ approximated symmetrically when needed for high-latitude fallback).
+    let night_min = match (sunrise_raw, maghrib_raw) {
+        (Some(sr), Some(mg)) => (1440.0 - mg + sr).max(0.0),
+        _ => 720.0,
+    };
+
+    let mut fajr_raw = solve_altitude(mid, lat, lng, fajr_alt, (noon - 720.0).max(-180.0), sunrise_raw.unwrap_or(noon), true);
+    if fajr_raw.is_none() {
+        fajr_raw = match (config.high_latitude, sunrise_raw) {
+            (HighLatitudeRule::None, _) => None,
+            (HighLatitudeRule::MiddleOfTheNight, Some(sr)) => Some(sr - night_min / 2.0),
+            (HighLatitudeRule::OneSeventhOfTheNight, Some(sr)) => Some(sr - night_min / 7.0),
+            (HighLatitudeRule::AngleBased, Some(sr)) => Some(sr - night_min * (config.fajr_angle / 60.0)),
+            (HighLatitudeRule::NearestLatitude, _) => {
+                let clamped = 48.5_f64.copysign(lat);
+                let sr48 = solve_altitude(mid, clamped, lng, sunrise_alt, 0.0, noon, true);
+                solve_altitude(mid, clamped, lng, fajr_alt, -180.0, sr48.unwrap_or(noon), true)
+            }
+            _ => None,
+        };
+    }
+
+    let msc = config.twilight == TwilightModel::MoonsightingCommittee;
+    if msc {
+        // At 55°N and above the angle time is replaced by a seventh of the night; then the later of that
+        // and the seasonal curve is fajr (the reference compares the two the same way).
+        // The angle time alone, without the general high-latitude fallback (the reference uses the curve then).
+        fajr_raw = if lat >= 55.0 {
+            sunrise_raw.map(|sr| sr - night_min / 7.0)
+        } else {
+            solve_altitude(mid, lat, lng, fajr_alt, (noon - 720.0).max(-180.0), sunrise_raw.unwrap_or(noon), true)
+        };
+        if let Some(sr) = sunrise_raw {
+            let safe = sr - msc_morning_minutes(lat, date);
+            fajr_raw = Some(match fajr_raw {
+                Some(f) if f >= safe && f < sr => f,
+                _ => safe,
+            });
+        }
+    }
+
+    let active_interval = if is_ramadan {
+        config.ramadan_isha_interval_min.or(config.isha_interval_min)
+    } else {
+        config.isha_interval_min
+    };
+
+    let mut isha_raw = match active_interval {
+        Some(mins) => maghrib_raw.map(|m| m + mins),
+        None => solve_altitude(mid, lat, lng, isha_alt, maghrib_raw.unwrap_or(noon), noon + 720.0, false),
+    };
+    if isha_raw.is_none() && active_interval.is_none() {
+        isha_raw = match (config.high_latitude, maghrib_raw) {
+            (HighLatitudeRule::None, _) => None,
+            (HighLatitudeRule::MiddleOfTheNight, Some(mg)) => Some(mg + night_min / 2.0),
+            (HighLatitudeRule::OneSeventhOfTheNight, Some(mg)) => Some(mg + night_min / 7.0),
+            (HighLatitudeRule::AngleBased, Some(mg)) => Some(mg + night_min * (config.isha_angle / 60.0)),
+            (HighLatitudeRule::NearestLatitude, _) => {
+                let clamped = 48.5_f64.copysign(lat);
+                let mg48 = solve_altitude(mid, clamped, lng, sunset_alt, noon, 1440.0, false);
+                solve_altitude(mid, clamped, lng, isha_alt, mg48.unwrap_or(noon), 1620.0, false)
+            }
+            _ => None,
+        };
+    }
+
+    if msc && active_interval.is_none() {
+        isha_raw = if lat >= 55.0 {
+            maghrib_raw.map(|mg| mg + night_min / 7.0)
+        } else {
+            solve_altitude(mid, lat, lng, isha_alt, maghrib_raw.unwrap_or(noon), noon + 720.0, false)
+        };
+        if let Some(mg) = maghrib_raw {
+            let safe = mg + msc_evening_minutes(lat, date, config.shafaq);
+            isha_raw = Some(match isha_raw {
+                Some(i) if i <= safe && i > mg => i,
+                _ => safe,
+            });
+        }
+    }
+
+    let total_off = config.precaution.add(config.offsets);
+
+    Ok(PrayerDay {
+        date: date_str,
+        time_zone: loc.time_zone.clone(),
+        source: CalculationSource::Astronomical,
+        is_ramadan,
+        imsak: None,
+        fajr: make_instant(mid, fajr_raw, total_off.fajr, config.rounding),
+        sunrise: make_instant(mid, sunrise_raw, total_off.sunrise, config.rounding),
+        dhuhr: make_instant(mid, Some(noon), total_off.dhuhr, config.rounding),
+        asr: make_instant(mid, asr_raw, total_off.asr, config.rounding),
+        maghrib: make_instant(mid, maghrib_raw, total_off.maghrib, config.rounding),
+        isha: make_instant(mid, isha_raw, total_off.isha, config.rounding),
+        sunnah: None,
+    })
+}

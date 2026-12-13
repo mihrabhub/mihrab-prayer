@@ -1,0 +1,23 @@
+﻿[package]
+name = "mihrab-prayer"
+version = "1.0.0"
+edition = "2021"
+description = "Prayer-time calculation library from the Mihrab app: calibrated rules for 23 countries and an astronomical solver."
+repository = "https://github.com/mihrabhub/prayer-times"
+homepage = "https://mihrabhub.com"
+license-file = "LICENSE"
+readme = "README.md"
+include = ["src/**", "data/**", "include/**", "wasm/**", "README.md", "NOTICE", "Cargo.toml"]
+keywords = ["prayer-times", "islam", "astronomy", "adhan", "mihrab"]
+categories = ["date-and-time", "science"]
+
+[lib]
+name = "mihrab_prayer"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = "0.10"
+

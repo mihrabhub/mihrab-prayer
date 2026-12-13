@@ -1,0 +1,98 @@
+name: Multi-Language Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-rust:
+    name: Test Rust Core & Golden Parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked || cargo test
+
+  publish-crates-io:
+    name: Publish Rust Crate (crates.io)
+    needs: test-rust
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.CARGO_REGISTRY_TOKEN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --token ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  publish-npm-wasm:
+    name: Build & Publish JS/TS WASM (npm)
+    needs: test-rust
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.NPM_TOKEN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+      - run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+      - working-directory: bindings/wasm
+        run: wasm-pack build --target bundler --scope mihrabhub
+      - working-directory: bindings/wasm/pkg
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
+
+  publish-pypi:
+    name: Build & Publish Python Wheels (PyPI)
+    needs: test-rust
+    if: startsWith(github.ref, 'refs/tags/v') && secrets.PYPI_API_TOKEN != ''
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: bindings/python
+          command: publish
+          args: --non-interactive --username __token__ --password ${{ secrets.PYPI_API_TOKEN }}
+
+  build-ffi-release:
+    name: Build C/Dart FFI Binaries & GitHub Release
+    needs: test-rust
+    if: startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: target/release/libmihrab_prayer.so
+            name: libmihrab_prayer-linux-x64.so
+          - os: windows-latest
+            artifact: target/release/mihrab_prayer.dll
+            name: mihrab_prayer-windows-x64.dll
+          - os: macos-latest
+            artifact: target/release/libmihrab_prayer.dylib
+            name: libmihrab_prayer-macos-arm64.dylib
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - name: Upload FFI binary to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ matrix.artifact }}
+            include/mihrab_prayer.h

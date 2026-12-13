@@ -1,0 +1,5 @@
+/target/
+bindings/wasm/target/
+bindings/wasm/pkg/
+bindings/python/target/
+Cargo.lock
