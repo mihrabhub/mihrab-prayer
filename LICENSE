@@ -81,9 +81,12 @@ with Your Product.
 7. No redistribution as an engine
 
 7.1 You may distribute the Engine only inside Your Product, as a part of it that serves Your Product's own users.
-7.2 You must not distribute, publish or offer the Engine, or a modified or translated version of it, on its own:
-    as a library, package, module, SDK, plugin or component. Publishing the source code of Your whole Product is
-    allowed, provided the Engine inside it keeps this LICENSE and the NOTICE file.
+7.2 You must not republish or repackage the Engine on its own (as-is, with cosmetic changes, or as a direct
+    wrapper or translation) as a standalone prayer-time library, package, module or SDK. You may include or
+    depend on the Engine inside a broader library, plugin or framework that adds substantive new functionality
+    beyond prayer-time calculation, provided the Engine inside it keeps this LICENSE and the NOTICE file and
+    every product using it complies with Sections 3, 4 and 8. Publishing the source code of Your whole Product
+    is allowed, provided the Engine inside it keeps this LICENSE and the NOTICE file.
 7.3 An API or online service that gives prayer times computed by the Engine to other developers or other products
     requires prior written approval from the Mihrab Team, requested at contact@mihrabhub.com. The approval may set
     its own conditions, and every product that receives the times remains bound by Sections 3 and 4.
