@@ -97,7 +97,7 @@ jobs:
         with:
           working-directory: bindings/python
           command: publish
-          args: --non-interactive --username __token__ --password ${{ secrets.PYPI_API_TOKEN }}
+          args: --non-interactive --skip-existing --username __token__ --password ${{ secrets.PYPI_API_TOKEN }}
 
   build-ffi-release:
     name: Build C/Dart FFI Binaries & GitHub Release

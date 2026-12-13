@@ -3,7 +3,7 @@ name = "mihrab-prayer-wasm"
 version = "1.0.0"
 edition = "2021"
 description = "WebAssembly / JavaScript / TypeScript wrapper for mihrab-prayer (https://mihrabhub.com)."
-license-file = "../../LICENSE"
+license-file = "LICENSE"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

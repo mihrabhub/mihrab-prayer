@@ -1,0 +1,130 @@
+Mihrab Calibration Engine License
+Version 1.0
+
+Copyright (c) 2026 Mihrab Team
+
+Mihrab is a waqf (ongoing charity) for Muslims. This engine is shared so that any project can give its users
+accurate prayer times. Paid and subscription projects are welcome. In return we ask for honest credit, an engine
+kept up to date, and that it is never placed beside content that Islam forbids.
+
+The Engine is source-available. It is not "open source" as that term is defined by the Open Source Initiative.
+
+The Arabic text in LICENSE_AR.md is a translation. If the two differ, this English text governs.
+
+1. Definitions
+
+"The Engine" means every file in this repository: the calculation code, the calibration rules, the data, the
+verification tools and the documentation.
+"Your Product" means any application, website, service, device or other work that includes, links to, calls or
+is derived from the Engine, in whole or in part, including a translation of it into another programming language.
+"Mihrab Team" means the owners of the official repository at https://github.com/mihrabhub.
+
+2. Permission
+
+Permission is granted, free of charge, to use, study, copy, modify and translate the Engine, and to include it in
+Your Product and distribute it as part of Your Product, in free or paid products, including products sold by
+subscription, provided that You comply with every condition below. A product whose only feature is showing prayer
+times is a product under this License.
+
+3. Prohibited content (core condition)
+
+3.1 Your Product, and any part of it shown to its users (including its advertisements, links and promoted
+    content), must not contain, offer, sell or promote any of the following:
+    (a) pornography, nudity or sexual content, or services that facilitate fornication;
+    (b) gambling, betting, lotteries or games of chance played for money or prizes;
+    (c) alcohol, intoxicants or drugs;
+    (d) interest-based (riba) loans or credit offered or promoted to users;
+    (e) sorcery, fortune telling, astrology for predictions, or the promotion of shirk;
+    (f) mockery or desecration of Allah, the Qur'an, the Prophets, or the rites of Islam;
+    (g) incitement to violence or hatred against people;
+    (h) music or musical instruments, including background music and music in advertisements.
+3.2 Apart from item (h), which applies in all cases, this Section covers matters whose prohibition Muslim scholars
+    agree upon. Another matter on which recognized scholars differ is not a breach of this Section.
+3.3 If Your Product is a platform where third parties publish content, You comply with this Section if You forbid
+    such content in Your terms and remove it within a reasonable time once You know of it.
+
+4. Attribution (required wording)
+
+4.1 Wherever Your Product displays prayer times computed by the Engine, it must show the following sentence,
+    together with the times (directly below them, or in a footer of the same screen or page that is visible
+    without opening a menu, dialog or settings page):
+
+        Arabic:  مواقيت الصلاة محسوبة بمحرك محراب · mihrabhub.com
+        English: Prayer times calculated by the Mihrab engine · mihrabhub.com
+
+    You may use the language that matches Your Product's interface, or both. The sentence must be legible (not
+    smaller than the smallest text on that screen, and not hidden by color, transparency or position), and on the
+    web "mihrabhub.com" must be a working link to https://mihrabhub.com.
+4.2 If You modify the calculation code or the calibration rules, use instead:
+
+        Arabic:  مواقيت الصلاة مبنية على محرك محراب مع تعديلات · mihrabhub.com
+        English: Prayer times based on the Mihrab engine, with modifications · mihrabhub.com
+
+4.3 Your Product's "about", credits or licenses page, and any source distribution, must also include this LICENSE
+    and the NOTICE file, or a link to them.
+4.4 Printed or exported schedules (PDF, image, CSV, print) produced by Your Product carry the same sentence.
+
+5. Modifications and honesty
+
+5.1 You may modify the Engine. A modified Engine is a work built on the Mihrab engine, not the original work: You
+    must say so with the wording of Section 4.2, and in any description of Your Product's prayer times.
+5.2 You must not present modified rules or modified code as Mihrab's calibration, and You must not describe the
+    times as official times of any authority unless that authority has approved them for You.
+5.3 You must not remove, alter or hide the copyright notice, this LICENSE or the NOTICE file.
+
+6. Name and logo
+
+This License does not grant any right to use the name "Mihrab", its logo or its branding, except in the
+attribution sentence of Section 4. You must not suggest that the Mihrab Team endorses, operates or is affiliated
+with Your Product.
+
+7. No redistribution as an engine
+
+7.1 You may distribute the Engine only inside Your Product, as a part of it that serves Your Product's own users.
+7.2 You must not distribute, publish or offer the Engine, or a modified or translated version of it, on its own:
+    as a library, package, module, SDK, plugin or component. Publishing the source code of Your whole Product is
+    allowed, provided the Engine inside it keeps this LICENSE and the NOTICE file.
+7.3 An API or online service that gives prayer times computed by the Engine to other developers or other products
+    requires prior written approval from the Mihrab Team, requested at contact@mihrabhub.com. The approval may set
+    its own conditions, and every product that receives the times remains bound by Sections 3 and 4.
+7.4 The Engine inside Your Product stays under this License and You may not offer it under other terms. Your own
+    code may be under any license You choose, provided Your Product meets every condition of this License.
+
+8. Keeping the Engine up to date
+
+8.1 The Mihrab Team publishes new versions of the Engine in the official repository when calendars or rules change.
+    Your Product must use the latest published version of the calculation code and the calibration rules, or, if
+    You modified the Engine, must include the changes of every new version.
+8.2 If the Mihrab Team notifies You that Your Product uses an outdated version, You have 30 days from the notice to
+    release an update of Your Product that includes the latest version.
+
+9. Third-party data
+
+The Engine does not include any official calendar. This License grants no rights in calendars, timetables or data
+published by any authority. When You fetch them (for example through the verification tool), You do so under that
+authority's own terms.
+
+10. Termination
+
+10.1 A breach of Section 3 or Section 7 ends all permissions granted to You automatically and immediately.
+10.2 For any other breach (including Sections 4, 5 and 8), You have 30 days from notice by the Mihrab Team to correct it. If it is not corrected
+    within that time, all permissions end.
+10.3 After termination You must stop using and distributing the Engine, including in versions already released.
+    Permissions may be restored only by written statement of the Mihrab Team.
+
+11. No warranty and no liability
+
+The Engine is provided "as is", without warranty of any kind. Prayer times are astronomical calculations
+calibrated against official calendars; they can differ from the calendar of a given mosque or authority, and
+calendars change. You are responsible for informing Your users that the official local calendar prevails. In no
+event shall the Mihrab Team be liable for any claim, damage or other liability arising from the Engine or its use,
+including in matters of worship.
+
+12. Acceptance
+
+Using, copying, modifying or distributing the Engine means You accept this License.
+
+13. Severability
+
+If any provision of this License is held to be invalid or unenforceable in any jurisdiction, the remaining
+provisions remain in full force and effect.
