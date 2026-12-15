@@ -41,63 +41,50 @@ jobs:
     needs: test-rust
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - name: Check NPM_TOKEN
-        id: check
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then echo "has_token=true" >> "$GITHUB_OUTPUT"; else echo "has_token=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
-        if: steps.check.outputs.has_token == 'true'
       - uses: dtolnay/rust-toolchain@stable
-        if: steps.check.outputs.has_token == 'true'
         with:
           targets: wasm32-unknown-unknown
       - uses: actions/setup-node@v4
-        if: steps.check.outputs.has_token == 'true'
         with:
-          node-version: "20"
+          node-version: "22"
           registry-url: "https://registry.npmjs.org"
-      - if: steps.check.outputs.has_token == 'true'
-        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
-      - if: steps.check.outputs.has_token == 'true'
-        working-directory: bindings/wasm
+      - run: npm install -g npm@latest
+      - run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+      - working-directory: bindings/wasm
         run: wasm-pack build --target bundler && npm pkg set name=mihrab-prayer --prefix pkg
-      - if: steps.check.outputs.has_token == 'true'
-        working-directory: bindings/wasm/pkg
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --access public
+      - working-directory: bindings/wasm/pkg
+        run: npm publish --provenance --access public
 
   publish-pypi:
     name: Build & Publish Python Wheels (PyPI)
     needs: test-rust
     if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Check PYPI_API_TOKEN
-        id: check
-        shell: bash
-        env:
-          PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
-        run: |
-          if [ -n "$PYPI_API_TOKEN" ]; then echo "has_token=true" >> "$GITHUB_OUTPUT"; else echo "has_token=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
-        if: steps.check.outputs.has_token == 'true'
       - uses: actions/setup-python@v5
-        if: steps.check.outputs.has_token == 'true'
         with:
           python-version: "3.11"
       - uses: PyO3/maturin-action@v1
-        if: steps.check.outputs.has_token == 'true'
         with:
           working-directory: bindings/python
-          command: publish
-          args: --non-interactive --skip-existing --username __token__ --password ${{ secrets.PYPI_API_TOKEN }}
+          command: build
+          args: --release --out dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: bindings/python/dist
+          skip-existing: true
 
   build-ffi-release:
     name: Build C/Dart FFI Binaries & GitHub Release
