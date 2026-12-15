@@ -45,20 +45,18 @@ times is a product under this License.
 
 4. Attribution (required wording)
 
-4.1 Wherever Your Product displays prayer times computed by the Engine, it must show the following sentence,
+4.1 Wherever Your Product displays prayer times computed by the Engine, it must show the following English sentence,
     together with the times (directly below them, or in a footer of the same screen or page that is visible
     without opening a menu, dialog or settings page):
 
-        Arabic:  مواقيت الصلاة محسوبة بمحرك محراب · mihrabhub.com
-        English: Prayer times calculated by the Mihrab engine · mihrabhub.com
+        Prayer times calculated by the Mihrab engine · mihrabhub.com
 
-    You may use the language that matches Your Product's interface, or both. The sentence must be legible (not
+    The sentence must be shown in English as written above, must be legible (not
     smaller than the smallest text on that screen, and not hidden by color, transparency or position), and on the
     web "mihrabhub.com" must be a working link to https://mihrabhub.com.
 4.2 If You modify the calculation code or the calibration rules, use instead:
 
-        Arabic:  مواقيت الصلاة مبنية على محرك محراب مع تعديلات · mihrabhub.com
-        English: Prayer times based on the Mihrab engine, with modifications · mihrabhub.com
+        Prayer times based on the Mihrab engine, with modifications · mihrabhub.com
 
 4.3 Your Product's "about", credits or licenses page, and any source distribution, must also include this LICENSE
     and the NOTICE file, or a link to them.
