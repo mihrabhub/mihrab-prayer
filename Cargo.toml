@@ -1,6 +1,6 @@
 ﻿[package]
 name = "mihrab-prayer"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 description = "Prayer-time calculation library from the Mihrab app: calibrated rules for 23 countries and an astronomical solver."
 repository = "https://github.com/mihrabhub/mihrab-prayer"
@@ -15,9 +15,14 @@ categories = ["date-and-time", "science"]
 name = "mihrab_prayer"
 crate-type = ["rlib", "cdylib", "staticlib"]
 
+[features]
+default = ["parallel"]
+parallel = ["dep:rayon"]
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 chrono-tz = "0.10"
+rayon = { version = "1.10", optional = true }
 

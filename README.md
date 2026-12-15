@@ -29,8 +29,26 @@ One name everywhere:
 use mihrab_prayer::{Location, PrayerEngine};
 
 let casablanca = Location::new(33.5731, -7.5898, "Africa/Casablanca").with_country("MA");
-let day = PrayerEngine::calibrated().day_str(&casablanca, "2026-12-13")?;
+let calc = PrayerEngine::calibrated().prepare(&casablanca)?;
+let day = calc.day_str("2026-12-13")?;
 println!("fajr {}  maghrib {}", day.fajr.time24, day.maghrib.time24);
+```
+
+Python (native zero-JSON API + multi-core `batch_*`, or 1-line `adhanpy` drop-in via `mihrab_prayer.adhan` — see [Python docs](bindings/python/README.md)):
+
+```python
+from mihrab_prayer import Location, PrayerEngine
+
+rabat = Location(34.0209, -6.8416, "Africa/Casablanca", country_code="MA", city_name="Rabat", elevation_m=50.0)
+engine = PrayerEngine()
+day = engine.prepare(rabat).day(2026, 12, 13)
+print(day.fajr.time24, day.maghrib.time24)
+
+# Drop-in adhanpy compatibility:
+from datetime import date
+from zoneinfo import ZoneInfo
+from mihrab_prayer.adhan import PrayerTimes, CalculationMethod
+pt = PrayerTimes((51.5072, -0.1276), date(2026, 6, 15), calculation_method=CalculationMethod.MUSLIM_WORLD_LEAGUE, time_zone=ZoneInfo("Europe/London"))
 ```
 
 ## Features

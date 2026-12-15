@@ -466,4 +466,513 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
     )
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CalibratedRounding {
+    Floor,
+    Nearest,
+    Ceil,
+    AssabileSafe,
+    MaSafeHorizon,
+    BhZubarahFloor,
+    KgDhuhrNearest,
+}
+
+impl CalibratedRounding {
+    fn from_str(mode: &str) -> Self {
+        match mode {
+            "nearest" => Self::Nearest,
+            "ceil" => Self::Ceil,
+            "assabile_safe" => Self::AssabileSafe,
+            "ma_safe_horizon" => Self::MaSafeHorizon,
+            "bh_zubarah_floor" => Self::BhZubarahFloor,
+            "kg_dhuhr_nearest" => Self::KgDhuhrNearest,
+            _ => Self::Floor,
+        }
+    }
+
+    #[inline]
+    fn apply(self, v: f64, idx: usize) -> f64 {
+        match self {
+            Self::Nearest => round(v),
+            Self::Ceil => v.ceil(),
+            Self::AssabileSafe => if idx == 1 { v.floor() } else { v.ceil() },
+            Self::MaSafeHorizon => match idx {
+                1 => (v + 0.20).floor(),
+                4 => (v + 0.80).floor(),
+                _ => round(v),
+            },
+            Self::BhZubarahFloor => if idx == 4 { round(v) } else { v.floor() },
+            Self::KgDhuhrNearest => if idx == 2 { round(v) } else { v.floor() },
+            Self::Floor => v.floor(),
+        }
+    }
+}
+
+#[inline]
+pub(crate) fn format_date_fast(date: NaiveDate) -> String {
+    let y = date.year();
+    let m = date.month();
+    let d = date.day();
+    if (0..=9999).contains(&y) {
+        let mut buf = [0u8; 10];
+        let yu = y as u32;
+        buf[0] = b'0' + (yu / 1000) as u8;
+        buf[1] = b'0' + ((yu / 100) % 10) as u8;
+        buf[2] = b'0' + ((yu / 10) % 10) as u8;
+        buf[3] = b'0' + (yu % 10) as u8;
+        buf[4] = b'-';
+        buf[5] = b'0' + (m / 10) as u8;
+        buf[6] = b'0' + (m % 10) as u8;
+        buf[7] = b'-';
+        buf[8] = b'0' + (d / 10) as u8;
+        buf[9] = b'0' + (d % 10) as u8;
+        // Safety: all bytes are ASCII digits and '-'.
+        unsafe { String::from_utf8_unchecked(buf.to_vec()) }
+    } else {
+        date.format("%Y-%m-%d").to_string()
+    }
+}
+
+#[inline]
+fn format_hhmm_fast(shown_min: i32) -> String {
+    let h = (shown_min / 60) as u8;
+    let m = (shown_min % 60) as u8;
+    let buf = [
+        b'0' + h / 10,
+        b'0' + h % 10,
+        b':',
+        b'0' + m / 10,
+        b'0' + m % 10,
+    ];
+    // Safety: all bytes are ASCII digits and ':'.
+    unsafe { String::from_utf8_unchecked(buf.to_vec()) }
+}
+
+fn find_exception<'a>(
+    country: &'a Value,
+    loc: &crate::types::Location,
+    lat: f64,
+    lng: f64,
+) -> Option<&'a Value> {
+    let es = country["exceptions"].as_array()?;
+    let id = loc.city_id.as_deref().and_then(|s| s.strip_prefix("cal_"));
+    if let Some(id) = id {
+        if let Some(e) = es.iter().find(|e| e["cityId"].as_str() == Some(id)) {
+            return Some(e);
+        }
+    }
+    let cos_lat = (lat * RAD).cos();
+    let best = es
+        .iter()
+        .filter_map(|e| {
+            let dy = e["lat"].as_f64()? - lat;
+            let dx = (e["lng"].as_f64()? - lng) * cos_lat;
+            let d = dy.hypot(dx);
+            if d <= num(e, "maxRadiusDeg", 0.08) {
+                Some((e, d))
+            } else {
+                None
+            }
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1));
+    if let Some((e, _)) = best {
+        return Some(e);
+    }
+    let city_folded = loc.city_name.as_deref().map(fold).unwrap_or_default();
+    let ascii_folded = loc.ascii_name.as_deref().map(fold).unwrap_or_default();
+    if city_folded.is_empty() && ascii_folded.is_empty() {
+        return None;
+    }
+    es.iter().find(|e| {
+        let off = fold(text(e, "officialName", ""));
+        let geo = fold(text(e, "geoCity", ""));
+        (!city_folded.is_empty() && (off == city_folded || geo == city_folded))
+            || (!ascii_folded.is_empty() && (off == ascii_folded || geo == ascii_folded))
+    })
+}
+
+/// Pre-resolved calibrated rule set for a single observer location.
+/// Eliminates all per-day JSON allocation, exception scanning, and timezone string parsing.
+#[derive(Debug, Clone)]
+pub(crate) struct PreparedCalibrated {
+    cc: String,
+    is_ma: bool,
+    ma_cutoff: NaiveDate,
+    tz_base: Tz,
+    tz_base_name: String,
+    tz_ma_fixed: Option<(Tz, String)>,
+    obs: (f64, f64),
+    east: (f64, f64),
+    same_obs_east: bool,
+    f_alt: f64,
+    s_alt: f64,
+    m_alt: f64,
+    i_alt: Option<f64>,
+    fa: f64,
+    ia: Option<f64>,
+    factor: f64,
+    interval_normal: Option<f64>,
+    interval_ramadan: Option<f64>,
+    has_local_isha_angle: bool,
+    ref_year: Option<i32>,
+    utc0: bool,
+    tripoli_seasonal: bool,
+    high_lat_angle_based: bool,
+    asr_bennett: bool,
+    asr_zawal: bool,
+    asr_signed: bool,
+    rounding_mode: CalibratedRounding,
+    base_offsets: [f64; 6],
+    ramadan_maghrib_extra: f64,
+    extra_offsets: [f64; 6],
+}
+
+impl PreparedCalibrated {
+    pub(crate) fn new(
+        loc: &crate::types::Location,
+        cc: &str,
+        config: &crate::types::CalculationConfig,
+    ) -> Result<Self, crate::error::PrayerError> {
+        let country = &rules()[cc];
+        if country.is_null() {
+            return Err(crate::error::PrayerError::UnsupportedCountry(cc.to_owned()));
+        }
+        let lat = loc.latitude;
+        let lng = loc.longitude;
+        let base_zone = if (cc == "KZ" || loc.time_zone.is_empty())
+            && country["fixedTimeZone"].is_string()
+        {
+            country["fixedTimeZone"].as_str().unwrap()
+        } else if loc.time_zone.is_empty() {
+            "UTC"
+        } else {
+            loc.time_zone.as_str()
+        };
+        let tz_base: Tz = base_zone
+            .parse()
+            .map_err(|_| crate::error::PrayerError::InvalidTimeZone(base_zone.to_owned()))?;
+        let is_ma = cc == "MA";
+        let tz_ma_fixed = if is_ma {
+            let z = text(country, "fixedTimeZone", "Etc/UTC");
+            let parsed: Tz = z
+                .parse()
+                .map_err(|_| crate::error::PrayerError::InvalidTimeZone(z.to_owned()))?;
+            Some((parsed, z.to_owned()))
+        } else {
+            None
+        };
+
+        let null = Value::Null;
+        let exc = find_exception(country, loc, lat, lng).unwrap_or(&null);
+        let rule = &country["rule"];
+        let mode = text(rule, "elevMode", "sea");
+        let bh = mode == "bh_zubarah_twopoint";
+        let obs = if bh {
+            (26.22, 50.44)
+        } else if exc["localAnchorCoords"].is_object() {
+            (
+                num(&exc["localAnchorCoords"], "lat", lat),
+                num(&exc["localAnchorCoords"], "lng", lng),
+            )
+        } else {
+            (lat, lng)
+        };
+        let east = if bh { (26.27, 50.68) } else { obs };
+        let input_elev = if config.horizon.use_elevation {
+            loc.elevation_m
+        } else {
+            0.0
+        };
+        let elev = num(exc, "localElevationM", input_elev).max(0.);
+        let ds = dip(elev, mode, "sunrise");
+        let dm = dip(elev, mode, "maghrib");
+        let tw = mode.ends_with("_twilight");
+        let fa = num(exc, "localFajrAngle", num(rule, "fajrAngle", 18.));
+        let local_ia = exc["localIshaAngle"].as_f64();
+        let ia = local_ia.or(rule["ishaSpec"]["angle"].as_f64());
+        let f_alt = -fa - if tw { ds } else { 0. };
+        let s_alt = -0.833 - ds;
+        let m_alt = -0.833 - dm;
+        let i_alt = ia.map(|a| -a - if tw { ds } else { 0. });
+        let factor = if text(rule, "madhab", "shafi") == "hanafi" {
+            2.
+        } else {
+            1.
+        };
+        let interval_normal = rule["ishaSpec"]["minutes"].as_f64();
+        let interval_ramadan = rule["ishaSpec"]["ramadanMinutes"]
+            .as_f64()
+            .or(interval_normal);
+        let ref_year = if exc.get("localEphemRefYear").is_some() {
+            exc["localEphemRefYear"].as_i64().map(|y| y as i32)
+        } else {
+            rule["ephemRefYear"].as_i64().map(|y| y as i32)
+        };
+        let utc0 = rule["ephemUtc0h"].as_bool().unwrap_or(false);
+        let tripoli_seasonal =
+            !utc0 && exc["tripoliSeasonalIhtiyat"].as_bool().unwrap_or(false);
+        let high_lat_angle_based = text(rule, "highLatRule", "") == "angle_based";
+        let rounding_mode = CalibratedRounding::from_str(text(rule, "rounding", "floor"));
+        let offsets_obj = if rule["northLatMin"].as_f64().is_some_and(|n| lat >= n)
+            && rule["northOffsets"].is_object()
+        {
+            &rule["northOffsets"]
+        } else {
+            &rule["offsets"]
+        };
+        let mut base_offsets = [0.0_f64; 6];
+        for (idx, p) in PRAYERS.iter().enumerate() {
+            base_offsets[idx] =
+                num(offsets_obj, p, 0.) + num(&exc["localDeltaOffsets"], p, 0.);
+        }
+        let ramadan_maghrib_extra = num(rule, "ramadanMaghribExtraMin", 0.);
+        let extra = config.precaution.add(config.offsets);
+
+        Ok(Self {
+            cc: cc.to_owned(),
+            is_ma,
+            ma_cutoff: NaiveDate::from_ymd_opt(2026, 9, 20).unwrap(),
+            tz_base,
+            tz_base_name: base_zone.to_owned(),
+            tz_ma_fixed,
+            obs,
+            east,
+            same_obs_east: obs == east,
+            f_alt,
+            s_alt,
+            m_alt,
+            i_alt,
+            fa,
+            ia,
+            factor,
+            interval_normal,
+            interval_ramadan,
+            has_local_isha_angle: local_ia.is_some(),
+            ref_year,
+            utc0,
+            tripoli_seasonal,
+            high_lat_angle_based,
+            asr_bennett: mode == "jo_iac_horizon",
+            asr_zawal: mode == "eg_esa_horizon",
+            asr_signed: rule["asrSignedZenith"].as_bool().unwrap_or(false),
+            rounding_mode,
+            base_offsets,
+            ramadan_maghrib_extra,
+            extra_offsets: [
+                extra.fajr,
+                extra.sunrise,
+                extra.dhuhr,
+                extra.asr,
+                extra.maghrib,
+                extra.isha,
+            ],
+        })
+    }
+
+    pub(crate) fn day(&self, date: NaiveDate) -> Result<crate::types::PrayerDay, crate::error::PrayerError> {
+        let (tz, tz_name) = if self.is_ma && date >= self.ma_cutoff {
+            let (t, n) = self.tz_ma_fixed.as_ref().unwrap();
+            (*t, n.as_str())
+        } else {
+            (self.tz_base, self.tz_base_name.as_str())
+        };
+
+        let probe = Utc.from_utc_datetime(&date.and_hms_opt(12, 0, 0).unwrap());
+        let local_dt = probe.with_timezone(&tz);
+        let offset_ms = (local_dt.naive_local() - probe.naive_utc()).num_milliseconds();
+        let utc_mid_i64 = date
+            .and_hms_opt(0, 0, 0)
+            .unwrap()
+            .and_utc()
+            .timestamp_millis();
+        let mid = (utc_mid_i64 - offset_ms) as f64;
+        let ramadan = super::ramadan::is_ramadan_date(local_dt.date_naive()).ok_or_else(|| {
+            crate::error::PrayerError::Internal(
+                "Ramadan date outside supported calendar 1900..2100; supply ramadan explicitly"
+                    .into(),
+            )
+        })?;
+
+        let interval = if ramadan {
+            self.interval_ramadan
+        } else {
+            self.interval_normal
+        };
+        let fixed_interval = interval.is_some() && !self.has_local_isha_angle;
+
+        let mut raw: [Option<f64>; 6];
+        if self.utc0 || self.ref_year.unwrap_or(0) != 0 {
+            let ed = if self.utc0 {
+                date
+            } else {
+                let ry = self.ref_year.unwrap();
+                NaiveDate::from_ymd_opt(ry, date.month(), date.day())
+                    .or_else(|| NaiveDate::from_ymd_opt(ry, 3, 1))
+                    .ok_or_else(|| {
+                        crate::error::PrayerError::Internal(
+                            "Invalid reference ephemeris date".into(),
+                        )
+                    })?
+            };
+            let ephem = ed
+                .and_hms_opt(if self.utc0 { 0 } else { 10 }, 0, 0)
+                .unwrap()
+                .and_utc()
+                .timestamp_millis() as f64;
+            let (_, dec, ha) = horizontal(ephem, self.obs.0, self.obs.1);
+            let offset = (utc_mid_i64 as f64 - mid) / 3600000.;
+            let mut eot =
+                ((ha / 15. + if self.utc0 { 12. } else { 2. }) - self.obs.1 / 15.) * 60.;
+            while eot > 720. {
+                eot -= 1440.
+            }
+            while eot < -720. {
+                eot += 1440.
+            }
+            let nm = (12. + offset - self.obs.1 / 15.) * 60. - eot;
+            let dr = dec * RAD;
+            let lr = self.obs.0 * RAD;
+            let sin_lr_dr = lr.sin() * dr.sin();
+            let cos_lr_dr = lr.cos() * dr.cos();
+            let angle = |alt: f64| {
+                let v = ((alt * RAD).sin() - sin_lr_dr) / cos_lr_dr;
+                if (-1.0..=1.0).contains(&v) {
+                    Some(v.acos() / RAD * 4.)
+                } else {
+                    None
+                }
+            };
+            let ah = angle((1. / (self.factor + (lr - dr).abs().tan())).atan() / RAD);
+            let mh = angle(self.m_alt);
+            let mut dh = 0.;
+            let mut ash = 0.;
+            if self.tripoli_seasonal {
+                const MONTHS: [u32; 12] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+                let day =
+                    date.day() - 1 + MONTHS[..date.month0() as usize].iter().sum::<u32>();
+                let harmonic = |c: [f64; 7]| {
+                    let mut v = c[0];
+                    for k in 1..=3 {
+                        let t = 2. * std::f64::consts::PI * k as f64 * day as f64 / 366.;
+                        v += c[2 * k - 1] * t.cos() + c[2 * k] * t.sin();
+                    }
+                    v
+                };
+                dh = harmonic([3.088, 2.385, 0.152, 0.234, -0.179, -0.450, 0.089]);
+                ash = harmonic([3.538, 0.486, 0.374, 1.409, -0.773, 1.114, 0.146]);
+            }
+            let ish = if self.utc0 && fixed_interval {
+                mh.map(|m| nm + m + interval.unwrap())
+            } else {
+                self.i_alt.and_then(angle).map(|h| nm + h)
+            };
+            raw = [
+                angle(self.f_alt).map(|h| nm - h),
+                angle(self.s_alt).map(|h| nm - h),
+                Some(nm + dh),
+                ah.map(|h| nm + h + ash),
+                mh.map(|h| nm + h),
+                ish,
+            ];
+        } else {
+            let noon_for = |(y, x)| {
+                let mut n = mid + 43200000.;
+                for _ in 0..5 {
+                    n -= horizontal(n, y, x).2 * 4. * MIN;
+                }
+                n
+            };
+            let noon = noon_for(self.obs);
+            let noon_e = if self.same_obs_east {
+                noon
+            } else {
+                noon_for(self.east)
+            };
+            let mb = noon_e - DAY / 2.;
+            let ma = noon + DAY / 2.;
+            let f = crossing(mb, noon_e, self.east.0, self.east.1, self.f_alt);
+            let s = crossing(mb, noon_e, self.east.0, self.east.1, self.s_alt);
+            let a = asr(
+                noon,
+                ma,
+                self.obs.0,
+                self.obs.1,
+                self.factor,
+                self.asr_bennett,
+                self.asr_zawal,
+                self.asr_signed,
+            );
+            let m = crossing(noon, ma, self.obs.0, self.obs.1, self.m_alt);
+            let i = if fixed_interval {
+                m.map(|m| m + interval.unwrap() * MIN)
+            } else {
+                self.i_alt
+                    .and_then(|alt| crossing(noon, ma, self.obs.0, self.obs.1, alt))
+            };
+            raw = [f, s, Some(noon), Some(a), m, i].map(|v| v.map(|t| (t - mid) / MIN));
+        }
+
+        if self.high_lat_angle_based {
+            if let (Some(s), Some(m)) = (raw[1], raw[4]) {
+                let night = 1440. - (m - s);
+                let fp = self.fa / 60. * night;
+                if raw[0].map_or(true, |f| s - f > fp) {
+                    raw[0] = Some(s - fp);
+                }
+                if let Some(ia) = self.ia {
+                    let ip = ia / 60. * night;
+                    if raw[5].map_or(true, |i| i - m > ip) {
+                        raw[5] = Some(m + ip);
+                    }
+                }
+            }
+        }
+
+        let make = |idx: usize| -> crate::types::PrayerInstant {
+            let Some(v) = raw[idx] else {
+                return crate::types::PrayerInstant::none();
+            };
+            let ram_extra = if ramadan && (idx == 4 || (idx == 5 && interval.is_some())) {
+                self.ramadan_maghrib_extra
+            } else {
+                0.
+            };
+            let off = self.base_offsets[idx] + ram_extra;
+            let m = self.rounding_mode.apply(v + off, idx);
+            let ts_f = mid + m * MIN;
+            let extra_min = self.extra_offsets[idx];
+            if extra_min == 0.0 {
+                let shown = round(m).rem_euclid(1440.) as i32;
+                let mut i = crate::types::PrayerInstant::at(m, ts_f.round() as i64);
+                i.time24 = format_hhmm_fast(shown);
+                i
+            } else {
+                let adj_m = crate::astronomy::apply_rounding(
+                    m + extra_min,
+                    crate::types::RoundingMode::Nearest,
+                );
+                let delta_ms = (adj_m - m) * MIN;
+                crate::types::PrayerInstant::at(adj_m, (ts_f + delta_ms).round() as i64)
+            }
+        };
+
+        Ok(crate::types::PrayerDay {
+            date: format_date_fast(date),
+            time_zone: tz_name.to_owned(),
+            source: crate::types::CalculationSource::Calibrated {
+                country_code: self.cc.clone(),
+            },
+            is_ramadan: ramadan,
+            imsak: None,
+            fajr: make(0),
+            sunrise: make(1),
+            dhuhr: make(2),
+            asr: make(3),
+            maghrib: make(4),
+            isha: make(5),
+            sunnah: None,
+        })
+    }
+}
+
 

@@ -30,6 +30,7 @@ mod types;
 pub use astronomy::{calculate_astronomical_day, qibla, solar_position};
 pub use engine::{
     calculate_calibrated_json, calibrated_countries, is_calibrated_country, PrayerEngine,
+    PreparedLocation,
 };
 pub use error::PrayerError;
 pub use types::{

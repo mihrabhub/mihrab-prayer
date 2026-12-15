@@ -1,9 +1,36 @@
 // Bundled Umm al-Qura Ramadan civil dates, generated against reference Intl calendar.
+use chrono::NaiveDate;
+use std::sync::OnceLock;
+
 pub fn is_ramadan(date: &str) -> Option<bool> {
     if !("1900-01-01"..="2100-12-31").contains(&date) {
         return None;
     }
-    Some(RANGES.iter().any(|(a, b)| date >= *a && date <= *b))
+    let idx = RANGES.partition_point(|(_, end)| *end < date);
+    Some(RANGES.get(idx).is_some_and(|(start, end)| date >= *start && date <= *end))
+}
+
+/// Allocation-free Ramadan lookup using binary search over parsed `NaiveDate` ranges.
+pub fn is_ramadan_date(date: NaiveDate) -> Option<bool> {
+    static PARSED: OnceLock<Vec<(NaiveDate, NaiveDate)>> = OnceLock::new();
+    let min = NaiveDate::from_ymd_opt(1900, 1, 1).unwrap();
+    let max = NaiveDate::from_ymd_opt(2100, 12, 31).unwrap();
+    if date < min || date > max {
+        return None;
+    }
+    let ranges = PARSED.get_or_init(|| {
+        RANGES
+            .iter()
+            .map(|(a, b)| {
+                (
+                    NaiveDate::parse_from_str(a, "%Y-%m-%d").expect("ramadan start"),
+                    NaiveDate::parse_from_str(b, "%Y-%m-%d").expect("ramadan end"),
+                )
+            })
+            .collect()
+    });
+    let idx = ranges.partition_point(|(_, end)| *end < date);
+    Some(ranges.get(idx).is_some_and(|(start, end)| date >= *start && date <= *end))
 }
 const RANGES: &[(&str, &str)] = &[
     ("1900-01-03", "1900-01-31"),
