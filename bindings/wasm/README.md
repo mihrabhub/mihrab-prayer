@@ -1,0 +1,64 @@
+# mihrab-prayer
+
+**Fast, lightweight, 100% offline JavaScript / TypeScript (WebAssembly) prayer-time library — zero runtime dependencies, Rust-backed, calibrated to official calendars in 23 countries, and accurate anywhere on Earth.**
+
+- **Zero dependencies & 100% offline:** self-contained WebAssembly module with TypeScript definitions; no API keys and no network calls.
+- **Verified accuracy:** officially calibrated against national calendars in 23 countries (474/474 golden test vectors) plus a full astronomical solver for every location on Earth.
+- **One Rust engine everywhere:** identical results across JavaScript/TypeScript, Rust, Python, and Dart/Flutter.
+
+- Website: <https://mihrabhub.com>
+- Library documentation: <https://mihrabhub.com/prayer/library>
+- Verification study: <https://mihrabhub.com/prayer/verify-engine>
+- Public calibration proof: <https://github.com/mihrabhub/prayer-calibration>
+- Source repository: <https://github.com/mihrabhub/mihrab-prayer>
+- Also available on [crates.io (Rust)](https://crates.io/crates/mihrab-prayer) and [PyPI (Python)](https://pypi.org/project/mihrab-prayer/)
+
+## Install
+
+```bash
+npm install mihrab-prayer
+```
+
+## Quick Start
+
+```ts
+import {
+  calculate_day,
+  calculate_month,
+  calculate_year,
+  batch_day,
+  qibla,
+  calibrated_countries,
+} from "mihrab-prayer";
+
+const rabat = {
+  latitude: 34.0209,
+  longitude: -6.8416,
+  time_zone: "Africa/Casablanca",
+  country_code: "MA",
+  city_name: "Rabat",
+  elevation_m: 50.0,
+};
+
+// Single day (auto-calibrated for MA)
+const day = calculate_day(rabat, "2026-12-15", null);
+console.log(day.fajr.time24, day.maghrib.time24, day.isha.time24);
+
+// Full month or full year
+const december = calculate_month(rabat, 2026, 12, null);
+const year2026 = calculate_year(rabat, 2026, null);
+
+// Qibla bearing (degrees) & distance to Kaaba (km)
+const q = qibla(34.0209, -6.8416);
+
+// All 23 calibrated ISO-3166-1 alpha-2 country codes
+console.log(calibrated_countries());
+```
+
+## License
+
+Licensed under the **Mihrab Calibration Engine License 1.0** (source-available, free for personal and commercial products). Wherever prayer times calculated by this library are displayed, the license requires showing:
+
+> `Prayer times calculated by the Mihrab engine · mihrabhub.com`
+
+See `LICENSE` in the repository for the full terms.
