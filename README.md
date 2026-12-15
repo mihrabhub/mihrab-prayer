@@ -52,6 +52,7 @@ pt = PrayerTimes((51.5072, -0.1276), date(2026, 6, 15), calculation_method=Calcu
 ```
 
 ## Features
+- **Lightweight, Fast & 100% Offline:** zero runtime dependencies, no network calls, no API keys — native Rust performance with `PreparedLocation` caching and multi-core `rayon` batching (~870,000 prayer times/sec).
 - **Calibrated Country Rules (23 countries):** the same rules and the same results as the Mihrab app, verified
   against official calendars. The verification tool and the study live in
   [mihrabhub/prayer-calibration](https://github.com/mihrabhub/prayer-calibration).
