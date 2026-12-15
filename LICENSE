@@ -1,7 +1,7 @@
 Mihrab Calibration Engine License
 Version 1.0
 
-Copyright (c) 2026 Mihrab Team
+Copyright (c) 2026 MihrabHub (https://mihrabhub.com)
 
 Mihrab is a waqf (ongoing charity) for Muslims. This engine is shared so that any project can give its users
 accurate prayer times. Paid and subscription projects are welcome. In return we ask for honest credit, an engine
@@ -17,7 +17,7 @@ The Arabic text in LICENSE_AR.md is a translation. If the two differ, this Engli
 verification tools and the documentation.
 "Your Product" means any application, website, service, device or other work that includes, links to, calls or
 is derived from the Engine, in whole or in part, including a translation of it into another programming language.
-"Mihrab Team" means the owners of the official repository at https://github.com/mihrabhub.
+"MihrabHub" means the owners of the official repository at https://github.com/mihrabhub and https://mihrabhub.com.
 
 2. Permission
 
@@ -73,7 +73,7 @@ times is a product under this License.
 6. Name and logo
 
 This License does not grant any right to use the name "Mihrab", its logo or its branding, except in the
-attribution sentence of Section 4. You must not suggest that the Mihrab Team endorses, operates or is affiliated
+attribution sentence of Section 4. You must not suggest that MihrabHub endorses, operates or is affiliated
 with Your Product.
 
 7. No redistribution as an engine
@@ -86,17 +86,17 @@ with Your Product.
     every product using it complies with Sections 3, 4 and 8. Publishing the source code of Your whole Product
     is allowed, provided the Engine inside it keeps this LICENSE and the NOTICE file.
 7.3 An API or online service that gives prayer times computed by the Engine to other developers or other products
-    requires prior written approval from the Mihrab Team, requested at contact@mihrabhub.com. The approval may set
+    requires prior written approval from MihrabHub, requested at contact@mihrabhub.com. The approval may set
     its own conditions, and every product that receives the times remains bound by Sections 3 and 4.
 7.4 The Engine inside Your Product stays under this License and You may not offer it under other terms. Your own
     code may be under any license You choose, provided Your Product meets every condition of this License.
 
 8. Keeping the Engine up to date
 
-8.1 The Mihrab Team publishes new versions of the Engine in the official repository when calendars or rules change.
+8.1 MihrabHub publishes new versions of the Engine in the official repository when calendars or rules change.
     Your Product must use the latest published version of the calculation code and the calibration rules, or, if
     You modified the Engine, must include the changes of every new version.
-8.2 If the Mihrab Team notifies You that Your Product uses an outdated version, You have 30 days from the notice to
+8.2 If MihrabHub notifies You that Your Product uses an outdated version, You have 30 days from the notice to
     release an update of Your Product that includes the latest version.
 
 9. Third-party data
@@ -108,17 +108,17 @@ authority's own terms.
 10. Termination
 
 10.1 A breach of Section 3 or Section 7 ends all permissions granted to You automatically and immediately.
-10.2 For any other breach (including Sections 4, 5 and 8), You have 30 days from notice by the Mihrab Team to correct it. If it is not corrected
+10.2 For any other breach (including Sections 4, 5 and 8), You have 30 days from notice by MihrabHub to correct it. If it is not corrected
     within that time, all permissions end.
 10.3 After termination You must stop using and distributing the Engine, including in versions already released.
-    Permissions may be restored only by written statement of the Mihrab Team.
+    Permissions may be restored only by written statement of MihrabHub.
 
 11. No warranty and no liability
 
 The Engine is provided "as is", without warranty of any kind. Prayer times are astronomical calculations
 calibrated against official calendars; they can differ from the calendar of a given mosque or authority, and
 calendars change. You are responsible for informing Your users that the official local calendar prevails. In no
-event shall the Mihrab Team be liable for any claim, damage or other liability arising from the Engine or its use,
+event shall MihrabHub be liable for any claim, damage or other liability arising from the Engine or its use,
 including in matters of worship.
 
 12. Acceptance
