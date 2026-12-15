@@ -1,0 +1,85 @@
+# mihrab-prayer — Kotlin (Android) & Swift (iOS / macOS)
+
+Native **UniFFI** bindings for **Kotlin** and **Swift** backed directly by Mihrab's zero-JSON, multi-core Rust core (`mihrab-prayer`), plus **1-line drop-in `adhan` compatibility adapters** (`MihrabAdhan.kt` and `MihrabAdhan.swift`).
+
+- Website: <https://mihrabhub.com>
+- Library docs: <https://mihrabhub.com/prayer/library>
+- Verification study: <https://mihrabhub.com/prayer/verify-engine>
+
+---
+
+## 1. Modern High-Speed Native API (Zero JSON, Zero Bottleneck)
+
+### Kotlin (Android)
+```kotlin
+import uniffi.mihrab_prayer_mobile.*
+
+val engine = MobilePrayerEngine.calibrated()
+val makkah = MobileLocation(
+    latitude = 21.4225, longitude = 39.8262, timeZone = "Asia/Riyadh",
+    countryCode = "SA", cityName = "Makkah", asciiName = null, cityId = null, elevationM = 277.0
+)
+
+// Prepare once, compute any number of days/months/years with zero repeated setup
+val calc = engine.prepare(makkah)
+val day = calc.day(2026, 12u, 15u)
+val year = calc.year(2026)
+
+// Multi-core parallel batch across cities (rayon)
+val batch = engine.batchRange(listOf(makkah), "2020-01-01", "2029-12-31")
+```
+
+### Swift (iOS / macOS)
+```swift
+let engine = MobilePrayerEngine.calibrated()
+let makkah = MobileLocation(
+    latitude: 21.4225, longitude: 39.8262, timeZone: "Asia/Riyadh",
+    countryCode: "SA", cityName: "Makkah", asciiName: nil, cityId: nil, elevationM: 277.0
+)
+
+let calc = try engine.prepare(location: makkah)
+let day = try calc.day(year: 2026, month: 12, day: 15)
+let year = try calc.year(year: 2026)
+
+// Multi-core parallel batch across cities (rayon)
+let batch = try engine.batchRange(locations: [makkah], start: "2020-01-01", end: "2029-12-31")
+```
+
+---
+
+## 2. Drop-In `adhan` Compatibility (1-Line Migration)
+
+### Kotlin (`MihrabAdhan.kt`)
+```kotlin
+import com.mihrabhub.prayer.adhan.*
+
+// Optional: activate official 23-country calibration globally without editing existing call sites
+MihrabAdhan.useCalibrated(true)
+
+val pt = PrayerTimes(
+    Coordinates(21.4225, 39.8262),
+    DateComponents(2026, 12, 15),
+    CalculationMethod.MUSLIM_WORLD_LEAGUE.getParameters()
+)
+println("${pt.fajr} · ${pt.maghrib}")
+```
+
+### Swift (`MihrabAdhan.swift`)
+```swift
+MihrabAdhan.useCalibrated(true)
+
+let pt = PrayerTimes(
+    coordinates: Coordinates(latitude: 21.4225, longitude: 39.8262),
+    date: DateComponents(year: 2026, month: 12, day: 15),
+    calculationParameters: CalculationMethod.muslimWorldLeague.params
+)
+print(pt?.fajr ?? "", pt?.maghrib ?? "")
+```
+
+---
+
+## License
+
+Licensed under the **Mihrab Calibration Engine License 1.0**. Wherever prayer times calculated by this library are displayed, show:
+
+> `Prayer times calculated by the Mihrab engine · mihrabhub.com`

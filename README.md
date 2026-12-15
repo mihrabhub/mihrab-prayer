@@ -22,8 +22,10 @@ One name everywhere:
 | Language | Install |
 |---|---|
 | Rust | `cargo add mihrab-prayer` |
-| Python | `pip install mihrab-prayer` |
+| Python | `pip install mihrab-prayer` (includes `mihrab_prayer.adhan` 1-line `adhanpy` drop-in) |
 | JavaScript / TypeScript (WASM) | `npm i mihrab-prayer` |
+| Kotlin (Android) | UniFFI + `MihrabAdhan.kt` (`adhan` drop-in) in [GitHub Releases](https://github.com/mihrabhub/mihrab-prayer/releases) · [docs](bindings/mobile/README.md) |
+| Swift (iOS / macOS) | XCFramework + `MihrabAdhan.swift` (`adhan` drop-in) in [GitHub Releases](https://github.com/mihrabhub/mihrab-prayer/releases) · [docs](bindings/mobile/README.md) |
 | C / Dart / Flutter (FFI) | `mihrab_prayer` binaries and header in [GitHub Releases](https://github.com/mihrabhub/mihrab-prayer/releases) |
 
 ```rust

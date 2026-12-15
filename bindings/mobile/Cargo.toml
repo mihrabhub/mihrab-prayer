@@ -1,0 +1,21 @@
+[package]
+name = "mihrab-prayer-mobile"
+version = "1.0.6"
+edition = "2021"
+description = "UniFFI native Kotlin (Android) and Swift (iOS/macOS) bindings for mihrab-prayer (https://mihrabhub.com)."
+license-file = "../../LICENSE"
+repository = "https://github.com/mihrabhub/mihrab-prayer"
+
+[lib]
+name = "mihrab_prayer_mobile"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+
+[dependencies]
+mihrab-prayer = { path = "../.." }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+thiserror = "2"
+uniffi = { version = "0.28", features = ["cli"] }

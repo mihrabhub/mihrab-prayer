@@ -3,3 +3,8 @@ bindings/wasm/target/
 bindings/wasm/pkg/
 bindings/python/target/
 Cargo.lock
+
+**/target/
+bindings/mobile/generated/
+bindings/mobile/dist/
+
