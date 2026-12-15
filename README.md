@@ -11,6 +11,7 @@ accurate anywhere on Earth.**
 [![license](https://img.shields.io/badge/license-Mihrab%20Engine%20License-B8862F)](LICENSE)
 
 [mihrabhub.com](https://mihrabhub.com) ·
+[Library docs](https://mihrabhub.com/prayer/library) ·
 [How we prove the figures](https://mihrabhub.com/prayer/verify-engine) ·
 [Check it yourself: prayer-calibration](https://github.com/mihrabhub/prayer-calibration)
 

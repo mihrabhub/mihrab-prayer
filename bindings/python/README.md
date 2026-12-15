@@ -8,9 +8,11 @@
 - **Drop-in `adhanpy` compatibility:** migrate existing `adhanpy` code in 1 line via `mihrab_prayer.adhan`.
 
 - Website: <https://mihrabhub.com>
+- Library documentation: <https://mihrabhub.com/prayer/library>
 - Verification study: <https://mihrabhub.com/prayer/verify-engine>
 - Public calibration proof: <https://github.com/mihrabhub/prayer-calibration>
 - Source repository: <https://github.com/mihrabhub/mihrab-prayer>
+- Also available on [crates.io (Rust)](https://crates.io/crates/mihrab-prayer) and [npm (JavaScript/WASM)](https://www.npmjs.com/package/mihrab-prayer)
 
 ## Install
 
