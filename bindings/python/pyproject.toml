@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "mihrab-prayer"
-version = "1.0.7"
+version = "1.0.8"
 description = "Calibrated & customizable astronomical prayer-time engine backed by Mihrab's Rust core (https://mihrabhub.com)."
 readme = "README.md"
 requires-python = ">=3.9"
