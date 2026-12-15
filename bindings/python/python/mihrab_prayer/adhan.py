@@ -100,6 +100,61 @@ class CalculationParameters:
 
 
 _ENGINE_CACHE: dict[tuple, PrayerEngine] = {}
+_PREPARED_CACHE: dict[tuple, object] = {}
+
+_OVERRIDE_CALIBRATED: bool = False
+_OVERRIDE_COUNTRY: Optional[str] = None
+
+_TZ_TO_COUNTRY: dict[str, str] = {
+    "Asia/Dubai": "AE",
+    "Asia/Bahrain": "BH",
+    "Africa/Algiers": "DZ",
+    "Africa/Cairo": "EG",
+    "Asia/Jakarta": "ID",
+    "Asia/Makassar": "ID",
+    "Asia/Jayapura": "ID",
+    "Asia/Pontianak": "ID",
+    "Asia/Baghdad": "IQ",
+    "Asia/Amman": "JO",
+    "Asia/Bishkek": "KG",
+    "Asia/Kuwait": "KW",
+    "Asia/Almaty": "KZ",
+    "Asia/Qyzylorda": "KZ",
+    "Asia/Aqtobe": "KZ",
+    "Asia/Aqtau": "KZ",
+    "Asia/Atyrau": "KZ",
+    "Asia/Oral": "KZ",
+    "Asia/Qostanay": "KZ",
+    "Asia/Beirut": "LB",
+    "Africa/Tripoli": "LY",
+    "Africa/Casablanca": "MA",
+    "Africa/El_Aaiun": "MA",
+    "Asia/Kuala_Lumpur": "MY",
+    "Asia/Kuching": "MY",
+    "Asia/Muscat": "OM",
+    "Asia/Gaza": "PS",
+    "Asia/Hebron": "PS",
+    "Asia/Qatar": "QA",
+    "Asia/Riyadh": "SA",
+    "Asia/Singapore": "SG",
+    "Asia/Damascus": "SY",
+    "Africa/Tunis": "TN",
+    "Europe/Istanbul": "TR",
+    "Asia/Istanbul": "TR",
+    "Asia/Aden": "YE",
+}
+
+
+def use_calibrated(enabled: bool = True, *, country_code: Optional[str] = None) -> None:
+    """Globally override manual ``adhanpy`` methods with Mihrab's official 23-country calibration.
+
+    When enabled, any ``PrayerTimes(...)`` call whose ``time_zone`` belongs to one of the 23
+    calibrated countries automatically uses Mihrab's official rules without modifying existing
+    call sites; locations outside those 23 countries keep their original ``calculation_method``.
+    """
+    global _OVERRIDE_CALIBRATED, _OVERRIDE_COUNTRY
+    _OVERRIDE_CALIBRATED = bool(enabled)
+    _OVERRIDE_COUNTRY = country_code.strip().upper() if country_code else None
 
 
 def _build_engine(
@@ -221,28 +276,77 @@ class PrayerTimes:
             tz_name = "UTC"
             tz_obj = ZoneInfo("UTC")
 
+        eff_country = country_code
+        eff_method = calculation_method
+        if _OVERRIDE_CALIBRATED and eff_country is None:
+            eff_country = _OVERRIDE_COUNTRY or _TZ_TO_COUNTRY.get(tz_name)
+        if _OVERRIDE_CALIBRATED and eff_country is not None:
+            eff_method = CalculationMethod.CALIBRATED
+
         engine = _build_engine(
-            calculation_method,
+            eff_method,
             calculation_parameters,
-            has_country_code=bool(country_code),
+            has_country_code=bool(eff_country),
         )
-        loc = Location(
-            float(lat),
-            float(lng),
-            tz_name,
-            country_code=country_code,
-            city_name=city_name,
-            elevation_m=elevation_m,
-        )
-        day = engine.day(loc, date.year, date.month, date.day)
+        prep_key = (id(engine), float(lat), float(lng), tz_name, eff_country, city_name, elevation_m)
+        prepared = _PREPARED_CACHE.get(prep_key)
+        if prepared is None:
+            loc = Location(
+                float(lat),
+                float(lng),
+                tz_name,
+                country_code=eff_country,
+                city_name=city_name,
+                elevation_m=elevation_m,
+            )
+            prepared = engine.prepare(loc)
+            if len(_PREPARED_CACHE) < 4096:
+                _PREPARED_CACHE[prep_key] = prepared
+        day = prepared.day(date.year, date.month, date.day)
         self.day = day
         self.time_zone = tz_obj
-        self.fajr = _to_datetime(day.fajr.timestamp_ms, tz_obj)
-        self.sunrise = _to_datetime(day.sunrise.timestamp_ms, tz_obj)
-        self.dhuhr = _to_datetime(day.dhuhr.timestamp_ms, tz_obj)
-        self.asr = _to_datetime(day.asr.timestamp_ms, tz_obj)
-        self.maghrib = _to_datetime(day.maghrib.timestamp_ms, tz_obj)
-        self.isha = _to_datetime(day.isha.timestamp_ms, tz_obj)
+        self._fajr = None
+        self._sunrise = None
+        self._dhuhr = None
+        self._asr = None
+        self._maghrib = None
+        self._isha = None
+
+    @property
+    def fajr(self) -> Optional[datetime]:
+        if self._fajr is None:
+            self._fajr = _to_datetime(self.day.fajr.timestamp_ms, self.time_zone)
+        return self._fajr
+
+    @property
+    def sunrise(self) -> Optional[datetime]:
+        if self._sunrise is None:
+            self._sunrise = _to_datetime(self.day.sunrise.timestamp_ms, self.time_zone)
+        return self._sunrise
+
+    @property
+    def dhuhr(self) -> Optional[datetime]:
+        if self._dhuhr is None:
+            self._dhuhr = _to_datetime(self.day.dhuhr.timestamp_ms, self.time_zone)
+        return self._dhuhr
+
+    @property
+    def asr(self) -> Optional[datetime]:
+        if self._asr is None:
+            self._asr = _to_datetime(self.day.asr.timestamp_ms, self.time_zone)
+        return self._asr
+
+    @property
+    def maghrib(self) -> Optional[datetime]:
+        if self._maghrib is None:
+            self._maghrib = _to_datetime(self.day.maghrib.timestamp_ms, self.time_zone)
+        return self._maghrib
+
+    @property
+    def isha(self) -> Optional[datetime]:
+        if self._isha is None:
+            self._isha = _to_datetime(self.day.isha.timestamp_ms, self.time_zone)
+        return self._isha
 
     def __repr__(self) -> str:
         return (
@@ -259,4 +363,5 @@ __all__ = [
     "Madhab",
     "PrayerAdjustments",
     "PrayerTimes",
+    "use_calibrated",
 ]

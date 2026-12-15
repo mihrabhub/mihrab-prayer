@@ -159,18 +159,32 @@ fn solve_noon(midnight_ms: f64, lat: f64, lng: f64) -> f64 {
 
 fn solve_altitude(midnight_ms: f64, lat: f64, lng: f64, target_deg: f64, mut lo: f64, mut hi: f64, rising: bool) -> Option<f64> {
     let eval = |m: f64| calibrated::horizontal(midnight_ms + m * MIN_MS, lat, lng).0 - target_deg;
-    let flo = eval(lo);
-    let fhi = eval(hi);
+    let mut flo = eval(lo);
+    let mut fhi = eval(hi);
     if (flo > 0.0 && fhi > 0.0) || (flo < 0.0 && fhi < 0.0) {
         return None;
     }
-    for _ in 0..26 {
-        let mid = 0.5 * (lo + hi);
+    for i in 0..26 {
+        if (hi - lo) <= 1e-3 {
+            break;
+        }
+        let mid = if i % 3 != 2 && (fhi - flo).abs() > 1e-12 {
+            let s = lo - flo * (hi - lo) / (fhi - flo);
+            if s > lo + 0.05 * (hi - lo) && s < hi - 0.05 * (hi - lo) {
+                s
+            } else {
+                0.5 * (lo + hi)
+            }
+        } else {
+            0.5 * (lo + hi)
+        };
         let fm = eval(mid);
         if (rising && fm < 0.0) || (!rising && fm > 0.0) {
             lo = mid;
+            flo = fm;
         } else {
             hi = mid;
+            fhi = fm;
         }
     }
     Some(0.5 * (lo + hi))

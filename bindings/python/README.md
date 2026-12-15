@@ -116,7 +116,14 @@ pt = PrayerTimes(
 print(pt.fajr, pt.sunrise, pt.dhuhr, pt.asr, pt.maghrib, pt.isha)
 ```
 
-To upgrade an existing `adhanpy` call to Mihrab's official 23-country calibration, just pass `country_code`:
+To upgrade **all** existing `adhanpy` calls in your codebase to Mihrab's official 23-country calibration without editing a single `PrayerTimes(...)` call, add one line at startup:
+
+```python
+from mihrab_prayer import adhan
+adhan.use_calibrated(True)  # auto-detects calibrated countries from time_zone; falls back to your method elsewhere
+```
+
+Or pass `country_code` on a single call:
 
 ```python
 pt = PrayerTimes(

@@ -30,37 +30,60 @@ fn round(v: f64) -> f64 {
 fn wrap(v: f64) -> f64 {
     v.rem_euclid(360.)
 }
-pub(crate) fn horizontal(ms: f64, lat: f64, lng: f64) -> (f64, f64, f64) {
+#[inline]
+fn horizontal_precomp(ms: f64, sin_lat: f64, cos_lat: f64, lng: f64) -> (f64, f64, f64) {
     let d = (ms - 946728000000.) / DAY;
     let a = wrap(357.529 + 0.98560028 * d) * RAD;
     let q = wrap(280.459 + 0.98564736 * d);
     let l = wrap(q + 1.915 * a.sin() + 0.020 * (2. * a).sin()) * RAD;
     let e = (23.439 - 0.00000036 * d) * RAD;
-    let ra = wrap((e.cos() * l.sin()).atan2(l.cos()) / RAD);
-    let dec = (e.sin() * l.sin()).asin() / RAD;
+    let (sin_l, cos_l) = l.sin_cos();
+    let (sin_e, cos_e) = e.sin_cos();
+    let ra = wrap((cos_e * sin_l).atan2(cos_l) / RAD);
+    let sin_dec = sin_e * sin_l;
+    let dec = sin_dec.asin() / RAD;
+    let cos_dec = (1. - sin_dec * sin_dec).max(0.).sqrt();
     let eq = (q - ra + 180.).rem_euclid(360.) - 180.;
     let ha = (ms / MIN / 4. + eq + lng).rem_euclid(360.) - 180.;
-    let up = (lat * RAD).sin() * (dec * RAD).sin()
-        + (lat * RAD).cos() * (dec * RAD).cos() * (ha * RAD).cos();
+    let up = sin_lat * sin_dec + cos_lat * cos_dec * (ha * RAD).cos();
     (up.clamp(-1., 1.).asin() / RAD, dec, ha)
 }
+pub(crate) fn horizontal(ms: f64, lat: f64, lng: f64) -> (f64, f64, f64) {
+    let (sin_lat, cos_lat) = (lat * RAD).sin_cos();
+    horizontal_precomp(ms, sin_lat, cos_lat, lng)
+}
 fn crossing(mut a: f64, mut b: f64, lat: f64, lng: f64, target: f64) -> Option<f64> {
-    let mut fa = horizontal(a, lat, lng).0 - target;
-    let fb = horizontal(b, lat, lng).0 - target;
+    let (sin_lat, cos_lat) = (lat * RAD).sin_cos();
+    let mut fa = horizontal_precomp(a, sin_lat, cos_lat, lng).0 - target;
+    let mut fb = horizontal_precomp(b, sin_lat, cos_lat, lng).0 - target;
     if (fa > 0. && fb > 0.) || (fa < 0. && fb < 0.) {
         return None;
     }
-    for _ in 0..24 {
-        let m = (a + b) / 2.;
-        let fm = horizontal(m, lat, lng).0 - target;
+    // Bracketed secant with bisection safeguard: converges to < 50ms in ~6-8 iterations.
+    for i in 0..24 {
+        if (b - a) <= 50.0 {
+            break;
+        }
+        let m = if i % 3 != 2 && (fb - fa).abs() > 1e-12 {
+            let s = a - fa * (b - a) / (fb - fa);
+            if s > a + 0.05 * (b - a) && s < b - 0.05 * (b - a) {
+                s
+            } else {
+                0.5 * (a + b)
+            }
+        } else {
+            0.5 * (a + b)
+        };
+        let fm = horizontal_precomp(m, sin_lat, cos_lat, lng).0 - target;
         if (fa <= 0. && fm <= 0.) || (fa >= 0. && fm >= 0.) {
             a = m;
-            fa = fm
+            fa = fm;
         } else {
-            b = m
+            b = m;
+            fb = fm;
         }
     }
-    Some((a + b) / 2.)
+    Some(0.5 * (a + b))
 }
 fn asr(
     mut a: f64,
@@ -72,9 +95,10 @@ fn asr(
     zawal: bool,
     signed: bool,
 ) -> f64 {
-    let noon_dec = horizontal(a, lat, lng).1;
+    let (sin_lat, cos_lat) = (lat * RAD).sin_cos();
+    let noon_dec = horizontal_precomp(a, sin_lat, cos_lat, lng).1;
     let f = |t| {
-        let (alt, dec, _) = horizontal(t, lat, lng);
+        let (alt, dec, _) = horizontal_precomp(t, sin_lat, cos_lat, lng);
         let z = lat - if zawal { noon_dec } else { dec };
         let z = if signed { z } else { z.abs() };
         let mut target = (1. / (factor + (z * RAD).tan())).atan() / RAD;
@@ -84,17 +108,31 @@ fn asr(
         alt - target
     };
     let mut fa = f(a);
-    for _ in 0..24 {
-        let m = (a + b) / 2.;
+    let mut fb = f(b);
+    for i in 0..24 {
+        if (b - a) <= 50.0 {
+            break;
+        }
+        let m = if i % 3 != 2 && (fb - fa).abs() > 1e-12 {
+            let s = a - fa * (b - a) / (fb - fa);
+            if s > a + 0.05 * (b - a) && s < b - 0.05 * (b - a) {
+                s
+            } else {
+                0.5 * (a + b)
+            }
+        } else {
+            0.5 * (a + b)
+        };
         let fm = f(m);
         if (fa <= 0. && fm <= 0.) || (fa >= 0. && fm >= 0.) {
             a = m;
-            fa = fm
+            fa = fm;
         } else {
-            b = m
+            b = m;
+            fb = fm;
         }
     }
-    (a + b) / 2.
+    0.5 * (a + b)
 }
 fn dip(h: f64, mode: &str, p: &str) -> f64 {
     match mode {
