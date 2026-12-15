@@ -17,6 +17,8 @@ accurate anywhere on Earth.**
 
 </div>
 
+## Installation
+
 One name everywhere:
 
 | Language | Install |

@@ -8,6 +8,26 @@ Native **UniFFI** bindings for **Kotlin** and **Swift** backed directly by Mihra
 
 ---
 
+## Installation
+
+Download the latest prebuilt archive from [GitHub Releases](https://github.com/mihrabhub/mihrab-prayer/releases/latest):
+
+### Android (Kotlin / Java)
+1. Download **`mihrab-prayer-android-kotlin.zip`** from the latest release.
+2. Copy `jniLibs/` into `app/src/main/jniLibs/` (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
+3. Copy `kotlin/` (`mihrab_prayer_mobile.kt` and `MihrabAdhan.kt`) into `app/src/main/java/`.
+4. Add JNA to your `app/build.gradle(.kts)`:
+   ```kotlin
+   implementation("net.java.dev.jna:jna:5.14.0@aar")
+   ```
+
+### iOS & macOS (Swift)
+1. Download **`mihrab-prayer-swift-xcframework.zip`** from the latest release.
+2. Drag **`MihrabPrayerFFI.xcframework`** into your Xcode target under **Frameworks, Libraries, and Embedded Content**.
+3. Add `swift/mihrab_prayer_mobile.swift` (and optionally `swift/MihrabAdhan.swift` for 1-line `adhan-swift` compatibility) to your Xcode target.
+
+---
+
 ## 1. Modern High-Speed Native API (Zero JSON, Zero Bottleneck)
 
 ### Kotlin (Android)
