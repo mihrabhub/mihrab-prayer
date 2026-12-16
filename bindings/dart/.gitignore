@@ -1,0 +1,6 @@
+# Made by scripts/license.py sync; .pubignore (which replaces this file for pub) keeps them in the package.
+LICENSE
+LICENSE_AR.md
+.dart_tool/
+pubspec.lock
+build/

@@ -1,0 +1,4 @@
+# Overrides .gitignore for pub: the LICENSE copies made by scripts/license.py sync must be published.
+.dart_tool/
+pubspec.lock
+build/
