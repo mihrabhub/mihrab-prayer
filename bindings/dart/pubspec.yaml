@@ -1,8 +1,15 @@
 name: mihrab_prayer
-description: Calibrated & customizable astronomical prayer-time engine backed by Mihrab's Rust core (https://mihrabhub.com).
-version: 1.0.1
-homepage: https://mihrabhub.com
+description: Fast, 100% offline Islamic prayer-time calculation library backed by Rust (FFI), calibrated against official national calendars in 23 countries.
+version: 1.0.9
+homepage: https://mihrabhub.com/prayer/library
 repository: https://github.com/mihrabhub/mihrab-prayer
+issue_tracker: https://github.com/mihrabhub/mihrab-prayer/issues
+topics:
+  - prayer-times
+  - islam
+  - astronomy
+  - qibla
+  - rust-ffi
 
 environment:
   sdk: ">=3.0.0 <4.0.0"

@@ -168,3 +168,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: bindings/mihrab-prayer-swift-xcframework.zip
+
+  publish-pubdev:
+    name: Publish Dart/Flutter package to pub.dev
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - name: Publish mihrab_prayer to pub.dev (OIDC)
+        working-directory: bindings/dart
+        run: |
+          cp ../../LICENSE ./LICENSE
+          dart pub get
+          dart pub publish --force
