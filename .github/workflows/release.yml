@@ -44,7 +44,7 @@ jobs:
             exit 0
           fi
           V=$(cargo pkgid | sed 's/.*[#@]//')
-          if curl -fsS -A "mihrab-prayer-release" "https://crates.io/api/v1/crates/mihrab-prayer/$V" >/dev/null; then
+          if curl -fsS https://index.crates.io/mi/hr/mihrab-prayer | grep -q "\"vers\":\"$V\""; then
             echo "mihrab-prayer $V is already on crates.io; skipping."; exit 0
           fi
           cargo package
