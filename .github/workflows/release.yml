@@ -10,8 +10,17 @@ permissions:
   contents: write
 
 jobs:
+  # Stops the whole release unless the root LICENSE is the only license source and every manifest points to it.
+  license-gate:
+    name: License gate (one source, same version everywhere)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/license.py gate
+
   test-rust:
     name: Test Rust Core & Golden Parity
+    needs: license-gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +43,8 @@ jobs:
             echo "CARGO_REGISTRY_TOKEN not set; skipping crates.io publish."
             exit 0
           fi
+          cargo package
+          python3 scripts/license.py verify target/package/mihrab-prayer-*.crate
           cargo publish --token "$CARGO_REGISTRY_TOKEN"
 
   publish-npm-wasm:
@@ -55,10 +66,16 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - run: npm install -g npm@latest
       - run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+      - run: python3 scripts/license.py sync bindings/wasm
       - working-directory: bindings/wasm
-        run: wasm-pack build --target bundler && npm pkg set name=mihrab-prayer --prefix pkg
-      - working-directory: bindings/wasm/pkg
-        run: npm publish --provenance --access public
+        run: |
+          wasm-pack build --target bundler
+          cp ../../LICENSE ../../LICENSE_AR.md pkg/
+          npm pkg set name=mihrab-prayer license="SEE LICENSE IN LICENSE" "files[]=LICENSE_AR.md" --prefix pkg
+          cd pkg && npm pack --pack-destination ..
+      - run: python3 scripts/license.py verify bindings/wasm/mihrab-prayer-*.tgz
+      - working-directory: bindings/wasm
+        run: npm publish mihrab-prayer-*.tgz --provenance --access public
 
   publish-pypi:
     name: Build & Publish Python Wheels (PyPI)
@@ -76,14 +93,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - run: python scripts/license.py sync bindings/python
       - uses: PyO3/maturin-action@v1
         with:
           working-directory: bindings/python
           command: build
           args: --release --out dist
+      - shell: bash
+        run: python scripts/license.py verify bindings/python/dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: bindings/python/dist
+
+  upload-pypi:
+    name: Upload Python wheels (PyPI)
+    needs: publish-pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: bindings/python/dist
+          packages-dir: dist
           skip-existing: true
 
   build-ffi-release:
@@ -113,6 +151,8 @@ jobs:
           files: |
             ${{ matrix.artifact }}
             include/mihrab_prayer.h
+            LICENSE
+            LICENSE_AR.md
 
   build-android-kotlin:
     name: Build Kotlin / Android UniFFI Package
@@ -132,7 +172,9 @@ jobs:
           cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.so --language kotlin --out-dir dist/kotlin
           cp kotlin/MihrabAdhan.kt dist/kotlin/
           cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o dist/jniLibs build --release
-          cd dist && zip -r ../../mihrab-prayer-android-kotlin.zip kotlin jniLibs
+          cp ../../LICENSE ../../LICENSE_AR.md dist/
+          cd dist && zip -r ../../mihrab-prayer-android-kotlin.zip kotlin jniLibs LICENSE LICENSE_AR.md
+          python3 ../../../scripts/license.py verify ../../mihrab-prayer-android-kotlin.zip
       - name: Upload Android Kotlin bundle to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -163,7 +205,9 @@ jobs:
             -library target/aarch64-apple-ios-sim/release/libmihrab_prayer_mobile.a -headers dist/headers \
             -library target/aarch64-apple-darwin/release/libmihrab_prayer_mobile.a -headers dist/headers \
             -output dist/MihrabPrayerFFI.xcframework
-          cd dist && zip -r ../../mihrab-prayer-swift-xcframework.zip swift MihrabPrayerFFI.xcframework
+          cp ../../LICENSE ../../LICENSE_AR.md dist/
+          cd dist && zip -r ../../mihrab-prayer-swift-xcframework.zip swift MihrabPrayerFFI.xcframework LICENSE LICENSE_AR.md
+          python3 ../../../scripts/license.py verify ../../mihrab-prayer-swift-xcframework.zip
       - name: Upload Swift XCFramework bundle to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -171,6 +215,8 @@ jobs:
 
   publish-pubdev:
     name: Publish Dart/Flutter package to pub.dev
+    needs: test-rust
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -180,6 +226,7 @@ jobs:
       - name: Publish mihrab_prayer to pub.dev (OIDC)
         working-directory: bindings/dart
         run: |
-          cp ../../LICENSE ./LICENSE
+          python3 ../../scripts/license.py sync bindings/dart
+          python3 ../../scripts/license.py verify .
           dart pub get
           dart pub publish --force

@@ -755,12 +755,12 @@ fn is_calibrated_country(code: &str) -> bool {
 
 #[pyfunction]
 fn engine_version() -> &'static str {
-    mihrab_prayer::engine_version()
+    ::mihrab_prayer::engine_version()
 }
 
 #[pyfunction]
 fn rules_version() -> &'static str {
-    mihrab_prayer::rules_version()
+    ::mihrab_prayer::rules_version()
 }
 
 #[pymodule]

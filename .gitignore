@@ -8,3 +8,7 @@ Cargo.lock
 bindings/mobile/generated/
 bindings/mobile/dist/
 
+
+# License copies are made by scripts/license.py sync at release time; the root files are the only source.
+bindings/*/LICENSE
+bindings/*/LICENSE_AR.md

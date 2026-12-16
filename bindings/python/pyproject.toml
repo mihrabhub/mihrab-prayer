@@ -1,12 +1,13 @@
 [build-system]
-requires = ["maturin>=1.5,<2.0"]
+requires = ["maturin>=1.8,<2.0"]
 build-backend = "maturin"
 
 [project]
 name = "mihrab-prayer"
-version = "1.0.9"
+version = "1.1.0"
 description = "Calibrated & customizable astronomical prayer-time engine backed by Mihrab's Rust core (https://mihrabhub.com)."
 readme = "README.md"
+license-files = ["LICENSE", "LICENSE_AR.md"]
 requires-python = ">=3.9"
 keywords = ["prayer-times", "islam", "astronomy", "adhan", "mihrab"]
 
