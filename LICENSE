@@ -86,21 +86,26 @@ with Your Product.
     wrapper or translation) as a standalone prayer-time library, package, module or SDK. You may include or
     depend on the Engine inside a broader library, plugin or framework that adds substantive new functionality
     beyond prayer-time calculation, provided the Engine inside it keeps this LICENSE and the NOTICE file and
-    every product using it complies with Sections 3, 4 and 8. Publishing the source code of Your whole Product
+    every product using it complies with Sections 3 and 4. Publishing the source code of Your whole Product
     is allowed, provided the Engine inside it keeps this LICENSE and the NOTICE file.
-7.3 An API or online service that gives prayer times computed by the Engine to other developers or other products
-    requires prior written approval from MihrabHub, requested at contact@mihrabhub.com. The approval may set
-    its own conditions, and every product that receives the times remains bound by Sections 3 and 4.
+7.3 An API or online service that provides prayer times computed by the Engine to other developers or products is
+    permitted, free of charge, provided that:
+    (a) the API or service complies with Section 3;
+    (b) it clearly states in its public documentation or service page that its prayer times are powered by
+        "Mihrab Prayer" with a working link to https://mihrabhub.com; and
+    (c) its API responses include a clear English attribution field (for example,
+        "attribution": "Powered by Mihrab Prayer - mihrabhub.com") so downstream products remain informed of
+        Sections 3 and 4.
 7.4 The Engine inside Your Product stays under this License and You may not offer it under other terms. Your own
     code may be under any license You choose, provided Your Product meets every condition of this License.
 
-8. Keeping the Engine up to date
+8. Keeping the Engine up to date (recommended)
 
-8.1 MihrabHub publishes new versions of the Engine in the official repository when calendars or rules change.
-    Your Product must use the latest published version of the calculation code and the calibration rules, or, if
-    You modified the Engine, must include the changes of every new version.
-8.2 If MihrabHub notifies You that Your Product uses an outdated version, You have 30 days from the notice to
-    release an update of Your Product that includes the latest version.
+8.1 MihrabHub publishes new versions of the Engine in the official repository when official calendars or rules
+    change, along with a machine-readable version manifest at https://mihrabhub.com/prayer/version.json (and
+    built-in `engine_version()` / `rules_version()` helpers) so developers can easily check for updates.
+8.2 Updating to the latest published version before releasing a new version of Your Product is strongly
+    recommended to keep prayer times accurate. This is an advisory notice, not a condition of termination.
 
 9. Third-party data
 
@@ -111,7 +116,7 @@ authority's own terms.
 10. Termination
 
 10.1 A breach of Section 3 or Section 7 ends all permissions granted to You automatically and immediately.
-10.2 For any other breach (including Sections 4, 5 and 8), You have 30 days from notice by MihrabHub to correct it. If it is not corrected
+10.2 For any other breach (including Sections 4 and 5), You have 30 days from notice by MihrabHub to correct it. If it is not corrected
     within that time, all permissions end.
 10.3 After termination You must stop using and distributing the Engine, including in versions already released.
     Permissions may be restored only by written statement of MihrabHub.

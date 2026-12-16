@@ -102,4 +102,4 @@ print(pt?.fajr ?? "", pt?.maghrib ?? "")
 
 Licensed under the **Mihrab Calibration Engine License 1.0**. Wherever prayer times calculated by this library are displayed, show:
 
-> `Prayer times calculated by the Mihrab engine · mihrabhub.com`
+> `Powered by Mihrab Prayer - mihrabhub.com`

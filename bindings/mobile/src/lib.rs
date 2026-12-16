@@ -476,3 +476,13 @@ pub fn mobile_calibrated_countries() -> Vec<String> {
 pub fn mobile_is_calibrated_country(code: String) -> bool {
     core_is_calibrated(&code)
 }
+
+#[uniffi::export]
+pub fn mobile_engine_version() -> String {
+    mihrab_prayer::engine_version().to_string()
+}
+
+#[uniffi::export]
+pub fn mobile_rules_version() -> String {
+    mihrab_prayer::rules_version().to_string()
+}

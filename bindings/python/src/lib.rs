@@ -753,6 +753,16 @@ fn is_calibrated_country(code: &str) -> bool {
     core_is_calibrated(code)
 }
 
+#[pyfunction]
+fn engine_version() -> &'static str {
+    mihrab_prayer::engine_version()
+}
+
+#[pyfunction]
+fn rules_version() -> &'static str {
+    mihrab_prayer::rules_version()
+}
+
 #[pymodule]
 fn mihrab_prayer(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLocation>()?;
@@ -775,5 +785,7 @@ fn mihrab_prayer(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(solar_position, m)?)?;
     m.add_function(wrap_pyfunction!(calibrated_countries, m)?)?;
     m.add_function(wrap_pyfunction!(is_calibrated_country, m)?)?;
+    m.add_function(wrap_pyfunction!(engine_version, m)?)?;
+    m.add_function(wrap_pyfunction!(rules_version, m)?)?;
     Ok(())
 }

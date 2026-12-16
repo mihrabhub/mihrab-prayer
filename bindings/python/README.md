@@ -4,7 +4,7 @@
 
 - **Zero dependencies & 100% offline:** self-contained native binary wheel; no external Python packages, no API keys, and no network calls.
 - **Ultra-fast & multi-core:** backed by Rust with `rayon` parallel batching (~870,000 prayer times/sec across CPU cores; up to 17× faster than pure-Python alternatives).
-- **Verified accuracy:** officially calibrated against national calendars in 23 countries (474/474 golden test vectors) plus a full astronomical solver for every location on Earth.
+- **Calibrated to official calendars:** per-country rules fitted to the published calendars of 23 countries (the study and a tool to compare with official schedules yourself: [prayer-calibration](https://github.com/mihrabhub/prayer-calibration)), plus a full astronomical solver for every location on Earth.
 - **Drop-in `adhanpy` compatibility:** migrate existing `adhanpy` code in 1 line via `mihrab_prayer.adhan`.
 
 - Website: <https://mihrabhub.com>
@@ -164,6 +164,6 @@ The low-level JSON functions (`calculate_day`, `calculate_month`, `calculate_yea
 
 Licensed under the **Mihrab Calibration Engine License 1.0** (source-available, free and commercial products welcome). Wherever prayer times calculated by this library are displayed, the license requires showing:
 
-> `Prayer times calculated by the Mihrab engine · mihrabhub.com`
+> `Powered by Mihrab Prayer - mihrabhub.com`
 
 See `LICENSE` in the repository for the full terms.

@@ -20,6 +20,8 @@ class MihrabPrayer {
         _qibla = lib.lookupFunction<_JsonFnNative, _JsonFnDart>('mihrab_prayer_qibla'),
         _solar = lib.lookupFunction<_JsonFnNative, _JsonFnDart>('mihrab_prayer_solar_position'),
         _countries = lib.lookupFunction<_NoArgFnNative, _NoArgFnDart>('mihrab_prayer_calibrated_countries'),
+        _engineVersion = lib.lookupFunction<_NoArgFnNative, _NoArgFnDart>('mihrab_prayer_engine_version'),
+        _rulesVersion = lib.lookupFunction<_NoArgFnNative, _NoArgFnDart>('mihrab_prayer_rules_version'),
         _free = lib.lookupFunction<_FreeNative, _FreeDart>('mihrab_prayer_free_string');
 
   factory MihrabPrayer.open(String libraryPath) =>
@@ -33,6 +35,8 @@ class MihrabPrayer {
   final _JsonFnDart _qibla;
   final _JsonFnDart _solar;
   final _NoArgFnDart _countries;
+  final _NoArgFnDart _engineVersion;
+  final _NoArgFnDart _rulesVersion;
   final _FreeDart _free;
 
   dynamic _call(_JsonFnDart fn, Map<String, dynamic> payload) {
@@ -105,6 +109,26 @@ class MihrabPrayer {
     try {
       final decoded = jsonDecode(outPtr.toDartString()) as Map<String, dynamic>;
       return (decoded['data'] as List<dynamic>).cast<String>();
+    } finally {
+      _free(outPtr);
+    }
+  }
+
+  String engineVersion() {
+    final outPtr = _engineVersion();
+    try {
+      final decoded = jsonDecode(outPtr.toDartString()) as Map<String, dynamic>;
+      return decoded['data'] as String;
+    } finally {
+      _free(outPtr);
+    }
+  }
+
+  String rulesVersion() {
+    final outPtr = _rulesVersion();
+    try {
+      final decoded = jsonDecode(outPtr.toDartString()) as Map<String, dynamic>;
+      return decoded['data'] as String;
     } finally {
       _free(outPtr);
     }

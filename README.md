@@ -7,7 +7,6 @@ accurate anywhere on Earth.**
 
 [![crates.io](https://img.shields.io/crates/v/mihrab-prayer?color=0F6E56)](https://crates.io/crates/mihrab-prayer)
 [![PyPI](https://img.shields.io/pypi/v/mihrab-prayer?color=0F6E56)](https://pypi.org/project/mihrab-prayer/)
-[![verified](https://img.shields.io/badge/verified-474%2F474%20golden%20cases-0F6E56)](https://github.com/mihrabhub/prayer-calibration)
 [![license](https://img.shields.io/badge/license-Mihrab%20Engine%20License-B8862F)](LICENSE)
 
 [mihrabhub.com](https://mihrabhub.com) ·
@@ -73,7 +72,7 @@ pt = PrayerTimes((51.5072, -0.1276), date(2026, 6, 15), calculation_method=Calcu
 
 This repository is the place to use the engine. Free and paid products are welcome under the
 [Mihrab Calibration Engine License](LICENSE) ([Arabic](LICENSE_AR.md)): show
-`Prayer times calculated by the Mihrab engine · mihrabhub.com` with the times, keep the engine up to date, and keep
+`Powered by Mihrab Prayer - mihrabhub.com` with the times, keep the engine up to date, and keep
 your product free of content that Islam forbids. The engine is source-available, not open source.
 
 ## Releases (maintainers)

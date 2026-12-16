@@ -3,7 +3,7 @@
 **Fast, lightweight, 100% offline JavaScript / TypeScript (WebAssembly) prayer-time library — zero runtime dependencies, Rust-backed, calibrated to official calendars in 23 countries, and accurate anywhere on Earth.**
 
 - **Zero dependencies & 100% offline:** self-contained WebAssembly module with TypeScript definitions; no API keys and no network calls.
-- **Verified accuracy:** officially calibrated against national calendars in 23 countries (474/474 golden test vectors) plus a full astronomical solver for every location on Earth.
+- **Calibrated to official calendars:** per-country rules fitted to the published calendars of 23 countries (the study and a tool to compare with official schedules yourself: [prayer-calibration](https://github.com/mihrabhub/prayer-calibration)), plus a full astronomical solver for every location on Earth.
 - **One Rust engine everywhere:** identical results across JavaScript/TypeScript, Rust, Python, and Dart/Flutter.
 
 - Website: <https://mihrabhub.com>
@@ -59,6 +59,6 @@ console.log(calibrated_countries());
 
 Licensed under the **Mihrab Calibration Engine License 1.0** (source-available, free for personal and commercial products). Wherever prayer times calculated by this library are displayed, the license requires showing:
 
-> `Prayer times calculated by the Mihrab engine · mihrabhub.com`
+> `Powered by Mihrab Prayer - mihrabhub.com`
 
 See `LICENSE` in the repository for the full terms.

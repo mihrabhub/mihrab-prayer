@@ -127,3 +127,13 @@ pub fn calibrated_countries_js() -> Result<JsValue, JsValue> {
 pub fn is_calibrated_country_js(code: &str) -> bool {
     is_calibrated_country(code)
 }
+
+#[wasm_bindgen(js_name = engineVersion)]
+pub fn engine_version_js() -> String {
+    mihrab_prayer::engine_version().to_string()
+}
+
+#[wasm_bindgen(js_name = rulesVersion)]
+pub fn rules_version_js() -> String {
+    mihrab_prayer::rules_version().to_string()
+}

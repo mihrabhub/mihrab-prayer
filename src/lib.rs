@@ -1,6 +1,6 @@
 ﻿//! # mihrab-prayer
 //!
-//! Prayer-time calculation library by the **Mihrab Team** (<https://mihrabhub.com>): the calibrated engine used by
+//! Prayer-time calculation library by **MihrabHub** (<https://mihrabhub.com>): the calibrated engine used by
 //! the Mihrab app, with an astronomical solver for places outside the calibrated countries.
 //!
 //! - [`PrayerEngine`] with a [`CalculationConfig`]: [`PrayerEngine::day`], [`PrayerEngine::month`],
@@ -16,8 +16,8 @@
 //! the official local calendar prevails.
 //!
 //! Licensed under the Mihrab Calibration Engine License 1.0 (see `LICENSE`). Wherever prayer times from this
-//! library are shown, the license requires the sentence
-//! "Prayer times calculated by the Mihrab engine · mihrabhub.com".
+//! library are shown, the license requires a clear English attribution including "Mihrab Prayer" and "mihrabhub.com",
+//! such as "Powered by Mihrab Prayer - mihrabhub.com".
 
 mod astronomy;
 mod calibrated;
@@ -33,6 +33,37 @@ pub use engine::{
     PreparedLocation,
 };
 pub use error::PrayerError;
+pub use ramadan::{is_ramadan, is_ramadan_date};
+
+/// Crate version of `mihrab-prayer` (e.g. `"1.0.8"`).
+pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Returns the crate version of `mihrab-prayer` (e.g. `"1.0.8"`).
+pub fn engine_version() -> &'static str {
+    ENGINE_VERSION
+}
+
+/// Returns the generation timestamp/version of the bundled calibration rules
+/// (`generatedAt` in `data/calibrated-rules.json`), so developers and CI pipelines
+/// can compare against `https://mihrabhub.com/prayer/version.json`.
+pub fn rules_version() -> &'static str {
+    calibrated::rules_file()
+        .get("generatedAt")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown")
+}
+
+/// The bundled calibration rules, keyed by ISO-3166-1 alpha-2 country code: each country's `rule` (angles, horizon,
+/// offsets, rounding), its `exceptions` (cities with their own adjustment) and the study metadata. Read-only.
+pub fn calibrated_rules() -> &'static serde_json::Value {
+    calibrated::rules()
+}
+
+/// The sun at instant `ms` (Unix milliseconds) seen from (`lat`, `lng`): altitude above the horizon, declination and
+/// hour angle, all in degrees. The same function the calibrated engine solves on.
+pub fn sun_horizontal(ms: f64, lat: f64, lng: f64) -> (f64, f64, f64) {
+    calibrated::horizontal(ms, lat, lng)
+}
 pub use types::{
     AsrMadhhab, BatchDayResult, MidnightRule, Shafaq, TwilightModel, BatchScheduleResult, CalculationConfig, CalculationMode,
     CalculationSource, HighLatitudeRule, HorizonConfig, Location, MethodPreset, PrayerDay,

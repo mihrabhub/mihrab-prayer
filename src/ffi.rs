@@ -220,3 +220,15 @@ pub unsafe extern "C" fn mihrab_prayer_is_calibrated_country(code: *const c_char
         _ => 0,
     }
 }
+
+/// Returns the crate version of `mihrab-prayer` (e.g. `{"ok": true, "data": "1.0.8"}`).
+#[no_mangle]
+pub extern "C" fn mihrab_prayer_engine_version() -> *mut c_char {
+    ok_json(json!(crate::engine_version()))
+}
+
+/// Returns the bundled calibration rules version timestamp (`generatedAt`).
+#[no_mangle]
+pub extern "C" fn mihrab_prayer_rules_version() -> *mut c_char {
+    ok_json(json!(crate::rules_version()))
+}

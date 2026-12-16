@@ -10,12 +10,16 @@ const PRAYERS: [&str; 6] = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"
 pub(crate) fn is_calibrated_country(cc: &str) -> bool {
     !rules()[cc].is_null()
 }
-pub(crate) fn rules() -> &'static Value {
+/// The whole bundled file: `generatedAt`, `source` and `countries`.
+pub(crate) fn rules_file() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();
-    let root = DATA.get_or_init(|| {
+    DATA.get_or_init(|| {
         serde_json::from_str(include_str!("../data/calibrated-rules.json"))
             .expect("bundled calibration JSON")
-    });
+    })
+}
+pub(crate) fn rules() -> &'static Value {
+    let root = rules_file();
     if root["countries"].is_object() { &root["countries"] } else { root }
 }
 fn num(v: &Value, key: &str, default: f64) -> f64 {

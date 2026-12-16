@@ -24,6 +24,8 @@ char *mihrab_prayer_qibla(const char *input_json);
 char *mihrab_prayer_solar_position(const char *input_json);
 char *mihrab_prayer_calibrated_countries(void);
 int32_t mihrab_prayer_is_calibrated_country(const char *country_code);
+char *mihrab_prayer_engine_version(void);
+char *mihrab_prayer_rules_version(void);
 
 #ifdef __cplusplus
 }
