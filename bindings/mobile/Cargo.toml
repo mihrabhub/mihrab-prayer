@@ -1,6 +1,6 @@
 [package]
 name = "mihrab-prayer-mobile"
-version = "1.0.8"
+version = "1.0.9"
 edition = "2021"
 description = "UniFFI native Kotlin (Android) and Swift (iOS/macOS) bindings for mihrab-prayer (https://mihrabhub.com)."
 license-file = "../../LICENSE"
