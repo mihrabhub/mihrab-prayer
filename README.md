@@ -78,8 +78,6 @@ your product free of content that Islam forbids. The engine is source-available,
 ## Releases (maintainers)
 Tagging a release (`git tag v1.0.0 && git push --tags`) triggers `.github/workflows/release.yml` to test and publish automatically to:
 - **crates.io** (requires `CARGO_REGISTRY_TOKEN` secret)
-- **npm** (`mihrab-prayer`, requires `NPM_TOKEN` secret)
-- **PyPI** (`mihrab-prayer`, requires `PYPI_API_TOKEN` secret)
 - **GitHub Releases** (precompiled C/Dart FFI binaries `.dll`, `.so`, `.dylib` + `mihrab_prayer.h`)
 
 ## License
