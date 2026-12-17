@@ -93,7 +93,7 @@ jobs:
       id-token: write
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -146,7 +146,7 @@ jobs:
           - os: windows-latest
             artifact: target/release/mihrab_prayer.dll
             name: mihrab_prayer-windows-x64.dll
-          - os: macos-latest
+          - os: macos-15
             artifact: target/release/libmihrab_prayer.dylib
             name: libmihrab_prayer-macos-arm64.dylib
     runs-on: ${{ matrix.os }}
@@ -193,7 +193,7 @@ jobs:
     name: Build Swift / iOS & macOS XCFramework
     needs: test-rust
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
