@@ -7,6 +7,7 @@ accurate anywhere on Earth.**
 
 [![crates.io](https://img.shields.io/crates/v/mihrab-prayer?color=0F6E56)](https://crates.io/crates/mihrab-prayer)
 [![PyPI](https://img.shields.io/pypi/v/mihrab-prayer?color=0F6E56)](https://pypi.org/project/mihrab-prayer/)
+[![npmjs.com](https://img.shields.io/pypi/v/mihrab-prayer?color=0F6E56)](https://www.npmjs.com/package/mihrab-prayer)
 [![license](https://img.shields.io/badge/license-Mihrab%20Engine%20License-B8862F)](LICENSE)
 
 [mihrabhub.com](https://mihrabhub.com) ·
