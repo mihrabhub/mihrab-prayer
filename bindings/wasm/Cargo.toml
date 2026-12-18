@@ -1,9 +1,9 @@
 ﻿[package]
 name = "mihrab-prayer-wasm"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 description = "Fast, lightweight, 100% offline prayer-time engine (WebAssembly / TypeScript) calibrated for 23 countries — mihrabhub.com."
-license-file = "LICENSE"
+license = "MPL-2.0"
 homepage = "https://mihrabhub.com"
 repository = "https://github.com/mihrabhub/mihrab-prayer"
 keywords = ["prayer-times", "islam", "astronomy", "adhan", "mihrab"]

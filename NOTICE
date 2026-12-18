@@ -1,9 +1,21 @@
-Mihrab Prayer - prayer-time calibration engine
+Mihrab Prayer - calibrated prayer-time engine
 Copyright (c) 2026 MihrabHub - https://mihrabhub.com - https://github.com/mihrabhub/mihrab-prayer
 
-Licensed under the Mihrab Calibration Engine License 1.0 (see LICENSE, Arabic translation in LICENSE_AR.md).
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-Required English attribution, shown with the prayer times (must include "Mihrab Prayer" and "mihrabhub.com"):
-  Powered by Mihrab Prayer - mihrabhub.com
+"MihrabHub", "Mihrab Prayer" and the Mihrab logo are names and marks of MihrabHub. The MPL does not grant rights
+in them; see TRADEMARKS.md.
+
+Attribution
+-----------
+Showing this line next to the prayer times is not required by the license, but we ask for it: it tells users
+where the times come from so they can report errors, and it keeps this waqf (ongoing charity) known.
+
+    Powered by Mihrab Prayer - mihrabhub.com
+
+If you changed the calculation code or the calibration rules, TRADEMARKS.md asks you to say so:
+
+    Based on Mihrab Prayer (modified) - mihrabhub.com
 
 Contact: contact@mihrabhub.com

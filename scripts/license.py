@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One source of truth for the license: LICENSE and LICENSE_AR.md at the repository root.
+"""One source of truth for the license: LICENSE (MPL-2.0), LICENSE_AR.md, NOTICE and TRADEMARKS.md at the root.
 
   python scripts/license.py gate            fail if the repository holds any other copy, or a manifest points elsewhere
   python scripts/license.py sync DIR...     copy both files into each package directory before it is built
@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ("LICENSE", "LICENSE_AR.md")
+FILES = ("LICENSE", "LICENSE_AR.md", "NOTICE", "TRADEMARKS.md")
 
 
 def digest(data: bytes) -> str:
@@ -44,18 +44,18 @@ def gate() -> None:
 
     # Every manifest must name the license file that sync puts next to it.
     rules = {
-        "Cargo.toml": r'^license-file\s*=\s*"LICENSE"\s*$',
-        "bindings/mobile/Cargo.toml": r'^license-file\s*=\s*"\.\./\.\./LICENSE"\s*$',
-        "bindings/python/Cargo.toml": r'^license-file\s*=\s*"LICENSE"\s*$',
-        "bindings/wasm/Cargo.toml": r'^license-file\s*=\s*"LICENSE"\s*$',
-        "bindings/python/pyproject.toml": r'^license-files\s*=\s*\["LICENSE",\s*"LICENSE_AR\.md"\]\s*$',
+        "Cargo.toml": r'^license\s*=\s*"MPL-2\.0"\s*$',
+        "bindings/mobile/Cargo.toml": r'^license\s*=\s*"MPL-2\.0"\s*$',
+        "bindings/python/Cargo.toml": r'^license\s*=\s*"MPL-2\.0"\s*$',
+        "bindings/wasm/Cargo.toml": r'^license\s*=\s*"MPL-2\.0"\s*$',
+        "bindings/python/pyproject.toml": r'^license\s*=\s*"MPL-2\.0"\s*$',
     }
     for path, pattern in rules.items():
         if not re.search(pattern, (ROOT / path).read_text(encoding="utf-8"), re.M):
             fail(f"{path}: license field must match {pattern}")
     pkg = json.loads((ROOT / "bindings/wasm/package.json").read_text(encoding="utf-8"))
-    if pkg.get("license") != "SEE LICENSE IN LICENSE":
-        fail('bindings/wasm/package.json: "license" must be "SEE LICENSE IN LICENSE"')
+    if pkg.get("license") != "MPL-2.0":
+        fail('bindings/wasm/package.json: "license" must be "MPL-2.0"')
 
     # One version everywhere, so a release never mixes license texts across versions.
     versions = {

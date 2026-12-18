@@ -52,4 +52,11 @@ void main() {
 
 ## License
 
-Licensed under the **Mihrab Calibration Engine License 1.0** — see [`LICENSE`](LICENSE). Free for free and commercial products; requires clear English attribution including `Mihrab Prayer` and `mihrabhub.com` (for example: `Powered by Mihrab Prayer - mihrabhub.com`).
+Licensed under the **Mozilla Public License 2.0** — see [`LICENSE`](https://github.com/mihrabhub/mihrab-prayer/blob/main/LICENSE). Free and paid, open or closed
+products are welcome; changes to the engine's own files are shared back under the same license. The names
+“MihrabHub” and “Mihrab Prayer” and the logo are covered by [`TRADEMARKS.md`](https://github.com/mihrabhub/mihrab-prayer/blob/main/TRADEMARKS.md).
+
+Showing this line with the prayer times is not required, but we ask for it: it tells users where the times come
+from so they can report errors, and it keeps this waqf known.
+
+> `Powered by Mihrab Prayer - mihrabhub.com`

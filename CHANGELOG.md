@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+- License: the engine is now under the **Mozilla Public License 2.0** (OSI-approved), replacing the Mihrab
+  Calibration Engine License 1.0. Versions up to 1.1.0 keep their original license.
+- New `TRADEMARKS.md`: how the names “MihrabHub” and “Mihrab Prayer” and the logo may be used.
+- The attribution line `Powered by Mihrab Prayer - mihrabhub.com` is now a request, not a condition.
+- Every source file carries the copyright and MPL header; every package ships `LICENSE`, `LICENSE_AR.md`,
+  `NOTICE` and `TRADEMARKS.md`.
+- No change to the calculations or the calibration rules.
+
 ## 1.1.0
 
 - One license source: the repository root `LICENSE` and `LICENSE_AR.md`. Every package (crates.io, PyPI, npm,

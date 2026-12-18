@@ -1,4 +1,8 @@
-﻿//! Native port of calibrated-engine.cjs. Pure astronomy and bundled, public app calibration rules.
+﻿// Copyright (c) 2026 MihrabHub - https://mihrabhub.com - https://github.com/mihrabhub/mihrab-prayer
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL
+// was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Native port of calibrated-engine.cjs. Pure astronomy and bundled, public app calibration rules.
 use chrono::{Datelike, NaiveDate, TimeZone, Utc};
 use chrono_tz::Tz;
 use serde_json::{json, Value};

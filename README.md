@@ -8,7 +8,7 @@ accurate anywhere on Earth.**
 [![crates.io](https://img.shields.io/crates/v/mihrab-prayer?color=0F6E56)](https://crates.io/crates/mihrab-prayer)
 [![PyPI](https://img.shields.io/pypi/v/mihrab-prayer?color=0F6E56)](https://pypi.org/project/mihrab-prayer/)
 [![npmjs.com](https://img.shields.io/npm/v/mihrab-prayer?color=0F6E56)](https://www.npmjs.com/package/mihrab-prayer)
-[![license](https://img.shields.io/badge/license-Mihrab%20Engine%20License-B8862F)](LICENSE)
+[![license](https://img.shields.io/badge/license-MPL--2.0-0F6E56)](LICENSE)
 
 [mihrabhub.com](https://mihrabhub.com) ·
 [Library docs](https://mihrabhub.com/prayer/library) ·
@@ -71,10 +71,12 @@ pt = PrayerTimes((51.5072, -0.1276), date(2026, 6, 15), calculation_method=Calcu
 
 ## Use it in your product
 
-This repository is the place to use the engine. Free and paid products are welcome under the
-[Mihrab Calibration Engine License](LICENSE) ([Arabic](LICENSE_AR.md)): show
-`Powered by Mihrab Prayer - mihrabhub.com` with the times, keep the engine up to date, and keep
-your product free of content that Islam forbids. The engine is source-available, not open source.
+Free and paid, open or closed products are welcome under the [Mozilla Public License 2.0](LICENSE)
+([Arabic summary](LICENSE_AR.md)). If you change the engine's own files and distribute them, share those files
+under the same license; your own code stays yours. The names and logo are covered by [TRADEMARKS.md](TRADEMARKS.md).
+
+Showing `Powered by Mihrab Prayer - mihrabhub.com` with the times is not required, but we ask for it (see
+[NOTICE](NOTICE)).
 
 ## Releases (maintainers)
 Tagging a release (`git tag v1.0.0 && git push --tags`) triggers `.github/workflows/release.yml` to test and publish automatically to:
@@ -82,4 +84,5 @@ Tagging a release (`git tag v1.0.0 && git push --tags`) triggers `.github/workfl
 - **GitHub Releases** (precompiled C/Dart FFI binaries `.dll`, `.so`, `.dylib` + `mihrab_prayer.h`)
 
 ## License
-Licensed under the **Mihrab Calibration Engine License 1.0** — see [LICENSE](LICENSE) and [LICENSE_AR.md](LICENSE_AR.md).
+Licensed under the **Mozilla Public License 2.0** — see [LICENSE](LICENSE), [NOTICE](NOTICE) and
+[TRADEMARKS.md](TRADEMARKS.md). Versions up to 1.1.0 were released under the Mihrab Calibration Engine License 1.0.

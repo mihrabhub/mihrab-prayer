@@ -1,13 +1,13 @@
 {
   "name": "mihrab-prayer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Calibrated & customizable astronomical prayer-time engine (WASM powered by Rust) — https://mihrabhub.com",
   "homepage": "https://mihrabhub.com",
   "repository": {
     "type": "git",
     "url": "https://github.com/mihrabhub/mihrab-prayer"
   },
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MPL-2.0",
   "scripts": {
     "build:bundler": "wasm-pack build --target bundler --scope mihrabhub",
     "build:node": "wasm-pack build --target nodejs --scope mihrabhub",

@@ -1,4 +1,8 @@
-﻿//! # mihrab-prayer
+﻿// Copyright (c) 2026 MihrabHub - https://mihrabhub.com - https://github.com/mihrabhub/mihrab-prayer
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL
+// was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! # mihrab-prayer
 //!
 //! Prayer-time calculation library by **MihrabHub** (<https://mihrabhub.com>): the calibrated engine used by
 //! the Mihrab app, with an astronomical solver for places outside the calibrated countries.
@@ -12,12 +16,11 @@
 //! - [`solar_position`] and [`qibla`] (bearing and distance to the Kaaba).
 //! - C ABI and WebAssembly entry points taking and returning JSON (`include/mihrab_prayer.h`).
 //!
-//! The calibrated results are checked against the app's own engine (`data/golden.json`). Times are calculations:
-//! the official local calendar prevails.
+//! The calibrated results are checked against the app's own engine (`data/golden.json`).
 //!
-//! Licensed under the Mihrab Calibration Engine License 1.0 (see `LICENSE`). Wherever prayer times from this
-//! library are shown, the license requires a clear English attribution including "Mihrab Prayer" and "mihrabhub.com",
-//! such as "Powered by Mihrab Prayer - mihrabhub.com".
+//! Licensed under the Mozilla Public License 2.0 (see `LICENSE`). The names and logo are covered by
+//! `TRADEMARKS.md`. Showing "Powered by Mihrab Prayer - mihrabhub.com" with the times is not required, but we ask
+//! for it (see `NOTICE`).
 
 mod astronomy;
 mod calibrated;

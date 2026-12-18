@@ -14,3 +14,7 @@ bindings/python/LICENSE
 bindings/wasm/LICENSE
 bindings/python/LICENSE_AR.md
 bindings/wasm/LICENSE_AR.md
+bindings/python/NOTICE
+bindings/python/TRADEMARKS.md
+bindings/wasm/NOTICE
+bindings/wasm/TRADEMARKS.md

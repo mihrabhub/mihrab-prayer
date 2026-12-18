@@ -74,8 +74,8 @@ jobs:
       - working-directory: bindings/wasm
         run: |
           wasm-pack build --target bundler
-          cp ../../LICENSE ../../LICENSE_AR.md pkg/
-          npm pkg set name=mihrab-prayer license="SEE LICENSE IN LICENSE" "files[]=LICENSE_AR.md" --prefix pkg
+          cp ../../LICENSE ../../LICENSE_AR.md ../../NOTICE ../../TRADEMARKS.md pkg/
+          npm pkg set name=mihrab-prayer license="MPL-2.0" "files[]=LICENSE_AR.md" "files[]=NOTICE" "files[]=TRADEMARKS.md" --prefix pkg
           cd pkg && npm pack --pack-destination ..
       - run: python3 scripts/license.py verify bindings/wasm/mihrab-prayer-*.tgz
       - working-directory: bindings/wasm
@@ -162,6 +162,8 @@ jobs:
             include/mihrab_prayer.h
             LICENSE
             LICENSE_AR.md
+            NOTICE
+            TRADEMARKS.md
 
   build-android-kotlin:
     name: Build Kotlin / Android UniFFI Package
@@ -181,8 +183,8 @@ jobs:
           cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.so --language kotlin --out-dir dist/kotlin
           cp kotlin/MihrabAdhan.kt dist/kotlin/
           cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o dist/jniLibs build --release
-          cp ../../LICENSE ../../LICENSE_AR.md dist/
-          cd dist && zip -r ../../mihrab-prayer-android-kotlin.zip kotlin jniLibs LICENSE LICENSE_AR.md
+          cp ../../LICENSE ../../LICENSE_AR.md ../../NOTICE ../../TRADEMARKS.md dist/
+          cd dist && zip -r ../../mihrab-prayer-android-kotlin.zip kotlin jniLibs LICENSE LICENSE_AR.md NOTICE TRADEMARKS.md
           python3 ../../../scripts/license.py verify ../../mihrab-prayer-android-kotlin.zip
       - name: Upload Android Kotlin bundle to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -214,8 +216,8 @@ jobs:
             -library target/aarch64-apple-ios-sim/release/libmihrab_prayer_mobile.a -headers dist/headers \
             -library target/aarch64-apple-darwin/release/libmihrab_prayer_mobile.a -headers dist/headers \
             -output dist/MihrabPrayerFFI.xcframework
-          cp ../../LICENSE ../../LICENSE_AR.md dist/
-          cd dist && zip -r ../../mihrab-prayer-swift-xcframework.zip swift MihrabPrayerFFI.xcframework LICENSE LICENSE_AR.md
+          cp ../../LICENSE ../../LICENSE_AR.md ../../NOTICE ../../TRADEMARKS.md dist/
+          cd dist && zip -r ../../mihrab-prayer-swift-xcframework.zip swift MihrabPrayerFFI.xcframework LICENSE LICENSE_AR.md NOTICE TRADEMARKS.md
           python3 ../../../scripts/license.py verify ../../mihrab-prayer-swift-xcframework.zip
       - name: Upload Swift XCFramework bundle to GitHub Release
         uses: softprops/action-gh-release@v2
