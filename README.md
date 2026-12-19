@@ -8,12 +8,14 @@ accurate anywhere on Earth.**
 [![crates.io](https://img.shields.io/crates/v/mihrab-prayer?color=0F6E56)](https://crates.io/crates/mihrab-prayer)
 [![PyPI](https://img.shields.io/pypi/v/mihrab-prayer?color=0F6E56)](https://pypi.org/project/mihrab-prayer/)
 [![npmjs.com](https://img.shields.io/npm/v/mihrab-prayer?color=0F6E56)](https://www.npmjs.com/package/mihrab-prayer)
+[![pub.dev](https://img.shields.io/pub/v/mihrab_prayer?color=0F6E56)](https://pub.dev/packages/mihrab_prayer)
 [![license](https://img.shields.io/badge/license-MPL--2.0-0F6E56)](LICENSE)
 
 [mihrabhub.com](https://mihrabhub.com) ·
 [Library docs](https://mihrabhub.com/prayer/library) ·
 [How we prove the figures](https://mihrabhub.com/prayer/verify-engine) ·
-[Check it yourself: prayer-calibration](https://github.com/mihrabhub/prayer-calibration)
+[Check it yourself: prayer-calibration](https://github.com/mihrabhub/prayer-calibration) ·
+[WordPress plugin](https://github.com/mihrabhub/mihrab-prayer-wp)
 
 </div>
 
