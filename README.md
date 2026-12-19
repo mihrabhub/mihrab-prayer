@@ -2,8 +2,9 @@
 
 # mihrab-prayer
 
-**The prayer-time engine of the Mihrab app, as a library: calibrated to the official calendar in 23 countries,
-accurate anywhere on Earth.**
+**A pure astronomical prayer-time engine. For 23 countries we reverse-engineered each authority's calculation rule
+from its published timetables (angles, rounding, precautionary minutes), with no stored tables or hand-tuned offsets.
+The same engine also runs as a plain astronomical calculator with no rules at all.**
 
 [![crates.io](https://img.shields.io/crates/v/mihrab-prayer?color=0F6E56)](https://crates.io/crates/mihrab-prayer)
 [![PyPI](https://img.shields.io/pypi/v/mihrab-prayer?color=0F6E56)](https://pypi.org/project/mihrab-prayer/)
@@ -46,9 +47,9 @@ Python (native zero-JSON API + multi-core `batch_*`, or 1-line `adhanpy` drop-in
 ```python
 from mihrab_prayer import Location, PrayerEngine
 
-rabat = Location(34.0209, -6.8416, "Africa/Casablanca", country_code="MA", city_name="Rabat", elevation_m=50.0)
+istanbul = Location(41.0082, 28.9784, "Europe/Istanbul", country_code="TR", city_name="Istanbul", elevation_m=39.0)
 engine = PrayerEngine()
-day = engine.prepare(rabat).day(2026, 12, 13)
+day = engine.prepare(istanbul).day(2026, 12, 13)
 print(day.fajr.time24, day.maghrib.time24)
 
 # Drop-in adhanpy compatibility:

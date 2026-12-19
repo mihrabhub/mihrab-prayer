@@ -31,22 +31,22 @@ import {
   calibrated_countries,
 } from "mihrab-prayer";
 
-const rabat = {
-  latitude: 34.0209,
-  longitude: -6.8416,
-  time_zone: "Africa/Casablanca",
-  country_code: "MA",
-  city_name: "Rabat",
-  elevation_m: 50.0,
+const jakarta = {
+  latitude: -6.2088,
+  longitude: 106.8456,
+  time_zone: "Asia/Jakarta",
+  country_code: "ID",
+  city_name: "Jakarta",
+  elevation_m: 8.0,
 };
 
-// Single day (auto-calibrated for MA)
-const day = calculate_day(rabat, "2026-12-15", null);
+// Single day (auto-calibrated for ID)
+const day = calculate_day(jakarta, "2026-12-15", null);
 console.log(day.fajr.time24, day.maghrib.time24, day.isha.time24);
 
 // Full month or full year
-const december = calculate_month(rabat, 2026, 12, null);
-const year2026 = calculate_year(rabat, 2026, null);
+const december = calculate_month(jakarta, 2026, 12, null);
+const year2026 = calculate_year(jakarta, 2026, null);
 
 // Qibla bearing (degrees) & distance to Kaaba (km)
 const q = qibla(34.0209, -6.8416);

@@ -31,17 +31,17 @@ Zero JSON overhead — returns typed Python objects directly from Rust:
 ```python
 from mihrab_prayer import Location, PrayerEngine
 
-rabat = Location(
-    34.0209,
-    -6.8416,
-    "Africa/Casablanca",
-    country_code="MA",
-    city_name="Rabat",
-    elevation_m=50.0,
+istanbul = Location(
+    41.0082,
+    28.9784,
+    "Europe/Istanbul",
+    country_code="TR",
+    city_name="Istanbul",
+    elevation_m=39.0,
 )
 
 engine = PrayerEngine()  # Auto: uses official calibrated rules when available, astronomical solver otherwise
-day = engine.day(rabat, 2026, 12, 15)
+day = engine.day(istanbul, 2026, 12, 15)
 
 print(day.fajr.time24, day.sunrise.time24, day.dhuhr.time24, day.asr.time24, day.maghrib.time24, day.isha.time24)
 print(day.to_dict())
@@ -52,7 +52,7 @@ print(day.to_dict())
 When computing months or multiple years for the same city, prepare the location once so its timezone, coordinates, and country calibration rules are resolved once in memory:
 
 ```python
-calc = engine.prepare(rabat)
+calc = engine.prepare(istanbul)
 
 december = calc.month(2026, 12)
 year_2026 = calc.year(2026)
@@ -65,7 +65,7 @@ span = calc.range("2026-01-01", "2026-12-31")
 
 ```python
 cities = [
-    Location(34.0209, -6.8416, "Africa/Casablanca", country_code="MA", city_name="Rabat", elevation_m=50.0),
+    Location(30.0444, 31.2357, "Africa/Cairo", country_code="EG", city_name="Cairo", elevation_m=23.0),
     Location(21.4225, 39.8262, "Asia/Riyadh", country_code="SA", city_name="Makkah", elevation_m=277.0),
     Location(51.5072, -0.1276, "Europe/London", country_code="GB", city_name="London", elevation_m=11.0),
 ]
@@ -129,11 +129,11 @@ Or pass `country_code` on a single call:
 
 ```python
 pt = PrayerTimes(
-    (34.0209, -6.8416),
+    (3.1390, 101.6869),
     date(2026, 12, 15),
-    time_zone=ZoneInfo("Africa/Casablanca"),
-    country_code="MA",
-    city_name="Rabat",
+    time_zone=ZoneInfo("Asia/Kuala_Lumpur"),
+    country_code="MY",
+    city_name="Kuala Lumpur",
     elevation_m=50.0,
 )
 ```
@@ -153,7 +153,7 @@ print(json.loads(mihrab_prayer.qibla(34.0209, -6.8416)))
 
 # List all 23 calibrated ISO-3166-1 alpha-2 country codes
 print(mihrab_prayer.calibrated_countries())
-print(mihrab_prayer.is_calibrated_country("MA"))  # True
+print(mihrab_prayer.is_calibrated_country("MY"))  # True
 ```
 
 The low-level JSON functions (`calculate_day`, `calculate_month`, `calculate_year`, `calculate_range`, `batch_day`, `batch_month`, `batch_year`, `batch_range`, `sunnah_times`, `solar_position`) remain available for full backward compatibility.
