@@ -1,6 +1,6 @@
 ﻿[package]
 name = "mihrab-prayer-wasm"
-version = "1.2.1"
+version = "1.2.2"
 edition = "2021"
 description = "Fast, lightweight, 100% offline prayer-time engine (WebAssembly / TypeScript) calibrated for 23 countries — mihrabhub.com."
 license = "MPL-2.0"

@@ -1,3 +1,8 @@
+## 1.2.2
+
+- Dart package: `lib/mihrab_prayer.dart` formatted with `dart format`.
+- No change to the code or the calculations.
+
 ## 1.2.1
 
 - `NOTICE` refers to `LICENSE` instead of repeating the MPL notice, so license scanners read it as a notice, not a
