@@ -1,6 +1,6 @@
 name: mihrab_prayer
 description: Fast, 100% offline Islamic prayer-time calculation library backed by Rust (FFI), calibrated against official national calendars in 23 countries.
-version: 1.2.0
+version: 1.2.1
 homepage: https://mihrabhub.com/prayer/library
 repository: https://github.com/mihrabhub/mihrab-prayer
 issue_tracker: https://github.com/mihrabhub/mihrab-prayer/issues

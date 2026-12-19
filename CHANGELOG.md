@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- `NOTICE` refers to `LICENSE` instead of repeating the MPL notice, so license scanners read it as a notice, not a
+  second license.
+- The npm package no longer ships `LICENSE_AR.md` (still in the repository and the other packages).
+- No change to the code or the calculations.
+
 ## 1.2.0
 
 - License: the engine is now under the **Mozilla Public License 2.0** (OSI-approved), replacing the Mihrab

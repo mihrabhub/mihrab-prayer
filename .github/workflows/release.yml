@@ -74,8 +74,8 @@ jobs:
       - working-directory: bindings/wasm
         run: |
           wasm-pack build --target bundler
-          cp ../../LICENSE ../../LICENSE_AR.md ../../NOTICE ../../TRADEMARKS.md pkg/
-          npm pkg set name=mihrab-prayer license="MPL-2.0" "files[]=LICENSE_AR.md" "files[]=NOTICE" "files[]=TRADEMARKS.md" --prefix pkg
+          cp ../../LICENSE ../../NOTICE ../../TRADEMARKS.md pkg/
+          npm pkg set name=mihrab-prayer license="MPL-2.0" "files[]=NOTICE" "files[]=TRADEMARKS.md" --prefix pkg
           cd pkg && npm pack --pack-destination ..
       - run: python3 scripts/license.py verify bindings/wasm/mihrab-prayer-*.tgz
       - working-directory: bindings/wasm
