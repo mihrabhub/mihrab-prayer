@@ -26,7 +26,7 @@ from enum import Enum
 from typing import Optional, Tuple, Union
 from zoneinfo import ZoneInfo
 
-from .mihrab_prayer import CalculationConfig, Location, PrayerEngine
+from .mihrab_prayer import Rules, Location, PrayerEngine
 
 
 class CalculationMethod(Enum):
@@ -165,8 +165,14 @@ def _build_engine(
     calculation_method: Optional[CalculationMethod],
     params: Optional[CalculationParameters],
     has_country_code: bool,
+    force_calibrated: bool = False,
 ) -> PrayerEngine:
-    method = (params.method if params is not None else None) or calculation_method
+    if force_calibrated:
+        # use_calibrated(True) overrides the method wherever it was given, including
+        # CalculationParameters.method.
+        method: Optional[CalculationMethod] = CalculationMethod.CALIBRATED
+    else:
+        method = (params.method if params is not None else None) or calculation_method
     adj = params.adjustments if params is not None else PrayerAdjustments()
     madj = params.method_adjustments if params is not None else PrayerAdjustments()
     madhab = params.madhab if params is not None else Madhab.SHAFI
@@ -201,46 +207,27 @@ def _build_engine(
             else None
         )
 
-    has_offsets = not adj._is_zero() or not madj._is_zero()
-    if has_offsets:
-        # Use JSON config path only when custom per-prayer adjustments are provided.
-        base_cfg = CalculationConfig(
-            mode=mode,
-            preset=preset,
-            fajr_angle=fajr_angle if fajr_angle > 0 else None,
-            isha_angle=isha_angle if isha_angle > 0 else None,
-            isha_interval_min=float(isha_interval) if isha_interval > 0 else None,
-            asr_madhhab=madhab.value,
-            high_latitude=hlr.value,
-        )
-        # Apply adjustments through CalculationConfig.from_json cleanly.
-        cfg_dict = {
-            "mode": "Auto" if mode == "auto" else "AstronomicalOnly",
-            "fajr_angle": fajr_angle if fajr_angle > 0 else 18.0,
-            "isha_angle": isha_angle if isha_angle > 0 else 17.0,
-            "isha_interval_min": float(isha_interval) if isha_interval > 0 else None,
-            "asr_madhhab": "Hanafi" if madhab == Madhab.HANAFI else "Shafii",
-            "offsets": {
-                "fajr": float(adj.fajr + madj.fajr),
-                "sunrise": float(adj.sunrise + madj.sunrise),
-                "dhuhr": float(adj.dhuhr + madj.dhuhr),
-                "asr": float(adj.asr + madj.asr),
-                "maghrib": float(adj.maghrib + madj.maghrib),
-                "isha": float(adj.isha + madj.isha),
-            },
-        }
-        del base_cfg
-        cfg = CalculationConfig.from_json(json.dumps(cfg_dict))
-    else:
-        cfg = CalculationConfig(
-            mode=mode,
-            preset=preset,
-            fajr_angle=fajr_angle if fajr_angle > 0 else None,
-            isha_angle=isha_angle if isha_angle > 0 else None,
-            isha_interval_min=float(isha_interval) if isha_interval > 0 else None,
-            asr_madhhab=madhab.value,
-            high_latitude=hlr.value,
-        )
+    cfg = Rules(
+        mode=mode,
+        preset=preset,
+        fajr_angle=fajr_angle if fajr_angle > 0 else None,
+        isha_angle=isha_angle if isha_angle > 0 else None,
+        isha_interval_min=float(isha_interval) if isha_interval > 0 else None,
+        asr_madhhab=madhab.value,
+        high_latitude=hlr.value,
+    )
+    if not adj._is_zero() or not madj._is_zero():
+        # Keep every setting of the chosen method (preset, angles, high-latitude rule, its own
+        # offsets) and change only the per-prayer offsets, as adhanpy does:
+        # total = adjustments + method_adjustments, where explicit method_adjustments replace
+        # the method's built-in ones.
+        cfg_dict = json.loads(cfg.to_json())
+        base = cfg_dict.get("offsets") or {}
+        for name in ("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"):
+            method_part = float(getattr(madj, name)) if not madj._is_zero() else float(base.get(name, 0.0))
+            base[name] = method_part + float(getattr(adj, name))
+        cfg_dict["offsets"] = base
+        cfg = Rules.from_json(json.dumps(cfg_dict))
 
     engine = PrayerEngine(cfg)
     _ENGINE_CACHE[key] = engine
@@ -291,6 +278,7 @@ class PrayerTimes:
             eff_method,
             calculation_parameters,
             has_country_code=bool(eff_country),
+            force_calibrated=_OVERRIDE_CALIBRATED and eff_country is not None,
         )
         prep_key = (id(engine), float(lat), float(lng), tz_name, eff_country, city_name, elevation_m)
         prepared = _PREPARED_CACHE.get(prep_key)

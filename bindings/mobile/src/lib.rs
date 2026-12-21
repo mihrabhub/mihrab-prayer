@@ -13,8 +13,8 @@ use std::sync::Arc;
 use chrono::NaiveDate;
 use mihrab_prayer::{
     calibrated_countries as core_countries, is_calibrated_country as core_is_calibrated,
-    qibla as core_qibla, solar_position as core_solar, AsrMadhhab, CalculationConfig,
-    CalculationMode, HighLatitudeRule, Location, MethodPreset, PrayerDay, PrayerEngine,
+    qibla as core_qibla, solar_position as core_solar, AsrMadhhab, AuthorityPolicy, CalculationMode,
+    CalculationSource, Rules, HighLatitudeRule, Location, MethodPreset, PrayerDay, PrayerEngine,
     PrayerInstant, PreparedLocation, RoundingMode,
 };
 
@@ -66,6 +66,13 @@ pub enum MobileMethodPreset {
     Gulf,
     France,
     Russia,
+    Jakim,
+    Kemenag,
+    Tunisia,
+    Algeria,
+    Morocco,
+    Portugal,
+    Jordan,
 }
 
 impl From<MobileMethodPreset> for MethodPreset {
@@ -85,6 +92,13 @@ impl From<MobileMethodPreset> for MethodPreset {
             MobileMethodPreset::Gulf => MethodPreset::Gulf,
             MobileMethodPreset::France => MethodPreset::France,
             MobileMethodPreset::Russia => MethodPreset::Russia,
+            MobileMethodPreset::Jakim => MethodPreset::Jakim,
+            MobileMethodPreset::Kemenag => MethodPreset::Kemenag,
+            MobileMethodPreset::Tunisia => MethodPreset::Tunisia,
+            MobileMethodPreset::Algeria => MethodPreset::Algeria,
+            MobileMethodPreset::Morocco => MethodPreset::Morocco,
+            MobileMethodPreset::Portugal => MethodPreset::Portugal,
+            MobileMethodPreset::Jordan => MethodPreset::Jordan,
         }
     }
 }
@@ -145,7 +159,8 @@ impl MobileLocation {
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct MobileCalculationConfig {
+/// The rules that decide how a place is computed (see the core `Rules`).
+pub struct MobileRules {
     pub mode: MobileCalculationMode,
     pub preset: Option<MobileMethodPreset>,
     pub fajr_angle: Option<f64>,
@@ -162,13 +177,15 @@ pub struct MobileCalculationConfig {
     pub asr_offset_min: f64,
     pub maghrib_offset_min: f64,
     pub isha_offset_min: f64,
+    /// `None`/`"off"`, `"auto"` (official authority models where they exist) or an authority id.
+    pub authorities: Option<String>,
 }
 
-impl MobileCalculationConfig {
-    fn to_core(&self) -> CalculationConfig {
+impl MobileRules {
+    fn to_core(&self) -> Result<Rules, MobilePrayerError> {
         let mut cfg = match self.preset {
-            Some(p) => CalculationConfig::preset(p.into()),
-            None => CalculationConfig::default(),
+            Some(p) => Rules::preset(p.into()),
+            None => Rules::default(),
         };
         cfg.mode = match self.mode {
             MobileCalculationMode::Auto => CalculationMode::Auto,
@@ -209,7 +226,55 @@ impl MobileCalculationConfig {
         cfg.offsets.asr += self.asr_offset_min;
         cfg.offsets.maghrib += self.maghrib_offset_min;
         cfg.offsets.isha += self.isha_offset_min;
-        cfg
+        cfg.authorities = AuthorityPolicy::parse(self.authorities.as_deref().unwrap_or("off"))?;
+        Ok(cfg)
+    }
+}
+
+/// Rules to start from: the engine's defaults (`None`) or a preset's own settings. Change the fields you need
+/// (Kotlin `copy(...)`, Swift `var`), then give them to the engine. Offsets are added to the preset's own.
+#[uniffi::export]
+pub fn mobile_rules(preset: Option<MobileMethodPreset>) -> MobileRules {
+    let r = match preset {
+        Some(p) => Rules::preset(p.into()),
+        None => Rules::default(),
+    };
+    MobileRules {
+        mode: match r.mode {
+            CalculationMode::CalibratedOnly => MobileCalculationMode::CalibratedOnly,
+            CalculationMode::AstronomicalOnly => MobileCalculationMode::AstronomicalOnly,
+            _ => MobileCalculationMode::Auto,
+        },
+        preset,
+        fajr_angle: None,
+        isha_angle: None,
+        isha_interval_min: None,
+        asr_madhhab: match r.asr_madhhab {
+            AsrMadhhab::Hanafi => MobileAsrMadhhab::Hanafi,
+            _ => MobileAsrMadhhab::Shafii,
+        },
+        high_latitude: match r.high_latitude {
+            HighLatitudeRule::None => MobileHighLatitudeRule::None,
+            HighLatitudeRule::MiddleOfTheNight => MobileHighLatitudeRule::MiddleOfTheNight,
+            HighLatitudeRule::OneSeventhOfTheNight => MobileHighLatitudeRule::OneSeventhOfTheNight,
+            HighLatitudeRule::NearestLatitude => MobileHighLatitudeRule::NearestLatitude,
+            _ => MobileHighLatitudeRule::AngleBased,
+        },
+        rounding: match r.rounding {
+            RoundingMode::None => MobileRoundingMode::None,
+            RoundingMode::Floor => MobileRoundingMode::Floor,
+            RoundingMode::Ceil => MobileRoundingMode::Ceil,
+            _ => MobileRoundingMode::Nearest,
+        },
+        imsak_minutes: r.imsak_minutes,
+        include_sunnah: r.include_sunnah,
+        fajr_offset_min: 0.0,
+        sunrise_offset_min: 0.0,
+        dhuhr_offset_min: 0.0,
+        asr_offset_min: 0.0,
+        maghrib_offset_min: 0.0,
+        isha_offset_min: 0.0,
+        authorities: None,
     }
 }
 
@@ -236,6 +301,10 @@ impl From<PrayerInstant> for MobilePrayerInstant {
 pub struct MobilePrayerDay {
     pub date: String,
     pub time_zone: String,
+    /// `"calibrated"`, `"astronomical"` or `"authority"`.
+    pub source: String,
+    /// The authority that computed this day (e.g. `"dum-rt"`), if any.
+    pub authority: Option<String>,
     pub is_ramadan: bool,
     pub fajr: MobilePrayerInstant,
     pub sunrise: MobilePrayerInstant,
@@ -248,9 +317,16 @@ pub struct MobilePrayerDay {
 
 impl From<PrayerDay> for MobilePrayerDay {
     fn from(d: PrayerDay) -> Self {
+        let (source, authority) = match d.source {
+            CalculationSource::Calibrated { .. } => ("calibrated", None),
+            CalculationSource::Authority { id } => ("authority", Some(id)),
+            _ => ("astronomical", None),
+        };
         Self {
             date: d.date,
             time_zone: d.time_zone,
+            source: source.into(),
+            authority,
             is_ramadan: d.is_ramadan,
             fajr: d.fajr.into(),
             sunrise: d.sunrise.into(),
@@ -307,6 +383,24 @@ impl MobilePreparedLocation {
     }
 }
 
+/// A batch place: a location and, optionally, rules for it alone.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MobilePlace {
+    pub location: MobileLocation,
+    pub rules: Option<MobileRules>,
+}
+
+fn core_places(places: &[MobilePlace]) -> Result<Vec<(Location, Option<Rules>)>, MobilePrayerError> {
+    places
+        .iter()
+        .map(|p| Ok((p.location.to_core(), p.rules.as_ref().map(MobileRules::to_core).transpose()?)))
+        .collect()
+}
+
+fn refs(v: &[(Location, Option<Rules>)]) -> Vec<(&Location, Option<&Rules>)> {
+    v.iter().map(|(l, r)| (l, r.as_ref())).collect()
+}
+
 /// High-speed native Rust prayer engine for Kotlin (Android) and Swift (iOS / macOS).
 #[derive(uniffi::Object)]
 pub struct MobilePrayerEngine {
@@ -316,11 +410,59 @@ pub struct MobilePrayerEngine {
 #[uniffi::export]
 impl MobilePrayerEngine {
     #[uniffi::constructor]
-    pub fn new(config: Option<MobileCalculationConfig>) -> Arc<Self> {
-        let cfg = config.map(|c| c.to_core()).unwrap_or_default();
-        Arc::new(Self {
-            inner: PrayerEngine::new(cfg),
-        })
+    pub fn new(rules: Option<MobileRules>) -> Result<Arc<Self>, MobilePrayerError> {
+        let r = match rules {
+            Some(r) => r.to_core()?,
+            None => Rules::default(),
+        };
+        Ok(Arc::new(Self { inner: PrayerEngine::new(r) }))
+    }
+
+    /// Replaces the default rules (safe while other threads compute). Places prepared before keep theirs.
+    pub fn set_rules(&self, rules: MobileRules) -> Result<(), MobilePrayerError> {
+        self.inner.set_rules(rules.to_core()?);
+        Ok(())
+    }
+
+    /// Whether `prepared` was prepared with rules equal to the current default rules.
+    pub fn is_current(&self, prepared: Arc<MobilePreparedLocation>) -> bool {
+        self.inner.is_current(&prepared.inner)
+    }
+
+    /// Like `prepare`, with `rules` for this place instead of the defaults.
+    pub fn prepare_with(
+        &self,
+        location: MobileLocation,
+        rules: MobileRules,
+    ) -> Result<Arc<MobilePreparedLocation>, MobilePrayerError> {
+        let prepared = self.inner.prepare_with(&location.to_core(), &rules.to_core()?)?;
+        Ok(Arc::new(MobilePreparedLocation { inner: prepared }))
+    }
+
+    /// Like `batch_day`, each place with its own rules (`None`: the engine's defaults).
+    pub fn batch_day_with(&self, places: Vec<MobilePlace>, year: i32, month: u32, day: u32) -> Result<Vec<MobilePrayerDay>, MobilePrayerError> {
+        let d = make_date(year, month, day)?;
+        let owned = core_places(&places)?;
+        self.inner.batch_day_with(&refs(&owned), d).into_iter().map(|r| r.result.map(Into::into).map_err(Into::into)).collect()
+    }
+
+    /// Like `batch_month`, each place with its own rules.
+    pub fn batch_month_with(&self, places: Vec<MobilePlace>, year: i32, month: u32) -> Result<Vec<Vec<MobilePrayerDay>>, MobilePrayerError> {
+        let owned = core_places(&places)?;
+        self.inner.batch_month_with(&refs(&owned), year, month).into_iter().map(|r| r.result.map(|d| d.into_iter().map(Into::into).collect()).map_err(Into::into)).collect()
+    }
+
+    /// Like `batch_year`, each place with its own rules.
+    pub fn batch_year_with(&self, places: Vec<MobilePlace>, year: i32) -> Result<Vec<Vec<MobilePrayerDay>>, MobilePrayerError> {
+        let owned = core_places(&places)?;
+        self.inner.batch_year_with(&refs(&owned), year).into_iter().map(|r| r.result.map(|d| d.into_iter().map(Into::into).collect()).map_err(Into::into)).collect()
+    }
+
+    /// Like `batch_range`, each place with its own rules.
+    pub fn batch_range_with(&self, places: Vec<MobilePlace>, start: String, end: String) -> Result<Vec<Vec<MobilePrayerDay>>, MobilePrayerError> {
+        let (s, e) = (parse_date(&start)?, parse_date(&end)?);
+        let owned = core_places(&places)?;
+        self.inner.batch_range_with(&refs(&owned), s, e).into_iter().map(|r| r.result.map(|d| d.into_iter().map(Into::into).collect()).map_err(Into::into)).collect()
     }
 
     #[uniffi::constructor]
@@ -489,4 +631,30 @@ pub fn mobile_engine_version() -> String {
 #[uniffi::export]
 pub fn mobile_rules_version() -> String {
     mihrab_prayer::rules_version().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mobile_rules_are_the_core_rules() {
+        assert_eq!(mobile_rules(None).to_core().unwrap(), Rules::default());
+        let all = [
+            MobileMethodPreset::Mwl, MobileMethodPreset::Isna, MobileMethodPreset::Egypt, MobileMethodPreset::UmmAlQura,
+            MobileMethodPreset::Karachi, MobileMethodPreset::Dubai, MobileMethodPreset::Qatar, MobileMethodPreset::Kuwait,
+            MobileMethodPreset::Singapore, MobileMethodPreset::TurkeyDiyanet, MobileMethodPreset::MoonsightingCommittee,
+            MobileMethodPreset::Gulf, MobileMethodPreset::France, MobileMethodPreset::Russia, MobileMethodPreset::Jakim,
+            MobileMethodPreset::Kemenag, MobileMethodPreset::Tunisia, MobileMethodPreset::Algeria, MobileMethodPreset::Morocco,
+            MobileMethodPreset::Portugal, MobileMethodPreset::Jordan,
+        ];
+        assert_eq!(all.len(), MethodPreset::ALL.len());
+        for p in all {
+            assert_eq!(mobile_rules(Some(p)).to_core().unwrap(), Rules::preset(p.into()), "{p:?}");
+        }
+        let mut r = mobile_rules(Some(MobileMethodPreset::Isna));
+        r.fajr_offset_min = 2.0;
+        r.authorities = Some("auto".into());
+        assert_eq!(r.to_core().unwrap(), Rules::preset(MethodPreset::Isna).with_offsets(mihrab_prayer::PrayerOffsets::zero().fajr(2.0)).with_authorities(AuthorityPolicy::Auto));
+    }
 }

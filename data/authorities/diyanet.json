@@ -1,0 +1,895 @@
+{
+  "spec_version": 2,
+  "id": "diyanet",
+  "name": "Türkiye Diyanet İşleri Başkanlığı (worldwide tables)",
+  "model": "diyanet-2026",
+  "status": "verified",
+  "sources": [
+    {
+      "kind": "published_tables",
+      "what": "Diyanet worldwide city tables, 2026",
+      "note": "268 reference cities, 586,158 times"
+    },
+    {
+      "kind": "study_model",
+      "what": "polar_model_frozen.py",
+      "sha256": "1A4F5B02D6761F6553AE3F6292D34EB773888D413376B96B38F24E9D894FB413"
+    }
+  ],
+  "sun": {
+    "evaluation": "daily_00utc",
+    "ephemeris": "meeus_ch25",
+    "horizon_deg": -0.8333,
+    "elevation": "ignored"
+  },
+  "angles": {
+    "fajr_deg": 18.0,
+    "isha": {
+      "kind": "angle",
+      "per_country": true
+    }
+  },
+  "asr": "shafii",
+  "temkin_min": {
+    "fajr": 0,
+    "sunrise": -7,
+    "dhuhr": 5,
+    "asr": 4,
+    "maghrib": 7,
+    "isha": 0
+  },
+  "rounding": {
+    "mode": "half_up",
+    "utc_offset": "local_noon_fold0"
+  },
+  "time_zone": "iana",
+  "high_latitude": {
+    "rule": "diyanet-polar",
+    "from_lat_deg": 44.5,
+    "notes": "570/150 min caps, polar asr=dhuhr, pre/post-solstice sunrise/maghrib clamps, 1/3-night anchor on 21 June, k-ratio fallback with 20-min windows"
+  },
+  "coverage": {
+    "AD": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AF": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AI": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AL": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AT": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "AU": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "AZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BA": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "BB": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BD": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BE": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "BF": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BH": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BI": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BJ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BS": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BT": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "BY": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "BZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CA": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "CD": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CF": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CH": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "CI": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CL": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CN": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "CO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CU": {
+      "isha_deg": 17,
+      "note": "Diyanet clock shifted by a constant; IANA time used",
+      "role": "extended"
+    },
+    "CV": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CY": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "CZ": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "DE": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "DJ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "DK": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "DM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "DO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "DZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "EC": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "EE": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "EG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "ER": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "ES": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "ET": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "FI": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "FJ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "FM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "FR": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "GA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GB": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "GD": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GH": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GL": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "GM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GP": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GQ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GT": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GU": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "GY": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "HK": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "HN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "HR": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "HT": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "HU": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "ID": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "IE": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "IL": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "IM": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "IN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "IQ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "IR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "IS": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "IT": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "JM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "JO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "JP": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KH": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KP": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "KZ": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "LA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "LB": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "LC": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "LI": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "LK": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "LR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "LS": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "LT": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "LU": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "LV": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "LY": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MA": {
+      "isha_deg": 17,
+      "note": "Diyanet clock shifted by a constant; IANA time used",
+      "role": "extended"
+    },
+    "MC": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MD": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "ME": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MK": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "ML": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MN": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "MO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MQ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MS": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MT": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MU": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MV": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MX": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MY": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "MZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "NA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "NC": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "NE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "NG": {
+      "isha_deg": 17,
+      "note": "source anomaly (NG: outdated Diyanet coordinates, SH: geocoding); angle inferred",
+      "role": "extended"
+    },
+    "NI": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "NL": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "NO": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "NP": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "NU": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "NZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "OM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PH": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PK": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PL": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "PN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PS": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PT": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "PY": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "QA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "RE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "RO": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "RS": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "RU": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "RW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SC": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SD": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SE": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "SG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SH": {
+      "isha_deg": 17,
+      "note": "source anomaly (NG: outdated Diyanet coordinates, SH: geocoding); angle inferred",
+      "role": "extended"
+    },
+    "SI": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "SJ": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "SK": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "SL": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SR": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SS": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SV": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SY": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "SZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TD": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TH": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TJ": {
+      "isha_deg": 17,
+      "note": "Diyanet clock shifted by a constant; IANA time used",
+      "role": "extended"
+    },
+    "TL": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TO": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TR": {
+      "isha_deg": 17,
+      "note": "also covered by the calibrated layer, which comes first in the default chain",
+      "role": "official"
+    },
+    "TT": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TW": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "TZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "UA": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "UG": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "US": {
+      "isha_deg": 16,
+      "role": "extended"
+    },
+    "UY": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "UZ": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "VA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "VE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "VN": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "VU": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "WS": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "XK": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "YE": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "YT": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "ZA": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "ZM": {
+      "isha_deg": 17,
+      "role": "extended"
+    },
+    "ZW": {
+      "isha_deg": 17,
+      "role": "extended"
+    }
+  },
+  "validation": {
+    "reference": "_regression/authorities/diyanet/diyanet_reference.jsonl",
+    "gates": {
+      "tz_corrected_CU_MA_PS_TJ": {
+        "within_1min_pct": 100
+      },
+      "survey208_excl_NG_SH": {
+        "exact_pct": 99.74,
+        "within_1min_pct": 99.85
+      }
+    }
+  }
+}

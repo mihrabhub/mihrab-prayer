@@ -1,3 +1,24 @@
+## 2.0.0
+
+Same times as 1.2.2 for the same rules (checked against 1,006,501 frozen Rust records, 3,381 Python records and
+the published comparisons). The API changes; see [docs/MIGRATION-2.0.md](https://github.com/mihrabhub/mihrab-prayer/blob/main/docs/MIGRATION-2.0.md).
+
+- **One engine, rules per place.** `CalculationConfig` is now `Rules`. One `PrayerEngine` keeps default rules
+  that can change at any time (`set_rules`, safe while other threads compute); `prepare_with` and `batch_*_with`
+  take other rules for one place or each place of a batch. `is_current` tells whether a prepared place still has
+  the engine's rules. The same in Python, Kotlin and Swift; the JSON bindings (C FFI, WASM, Dart) take a
+  `"rules"` object, and each batch location may carry its own.
+- **Official authority models, off by default:** Diyanet (Türkiye, and its rule extended to cities worldwide),
+  DUM RT (Tatarstan) and IZBiH (Bosnia and Herzegovina, Sandžak). `authorities: "auto"` or an authority id turns
+  them on; each day reports who computed it (`source`, new variant `Authority { id }`).
+- `Rules::from_json`: an optional `"preset"` as the base, partial nested objects, names in any case.
+- `MethodPreset::ALL` and `MethodPreset::parse`; Kotlin and Swift gain the 7 presets they lacked (JAKIM, KEMENAG,
+  TUNISIA, ALGERIA, MOROCCO, PORTUGAL, JORDAN) and `mobileRules(preset)` to start from a preset's own settings.
+- Python: `Rules` arguments you leave out keep the preset's values (1.x replaced them with fixed defaults).
+- WASM: `batchDay` returns plain objects instead of `Map`s.
+- `Rules` and the public enums are `#[non_exhaustive]`.
+- Docs: every code example in the READMEs and on mihrabhub.com/prayer/library runs in the tests.
+
 ## 1.2.2
 
 - Dart package: `lib/mihrab_prayer.dart` formatted with `dart format`.

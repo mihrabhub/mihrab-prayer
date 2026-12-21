@@ -95,6 +95,7 @@ impl Location {
 
 /// Juristic school for Asr shadow length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum AsrMadhhab {
     /// Standard majority (Shafi'i, Maliki, Hanbali): shadow factor = 1.
     Shafii,
@@ -104,6 +105,7 @@ pub enum AsrMadhhab {
 
 /// Rounding rule applied after precaution and custom offsets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum RoundingMode {
     /// No rounding (preserve exact fractional local minutes).
     None,
@@ -117,6 +119,7 @@ pub enum RoundingMode {
 
 /// High-latitude fallback rule when the sun does not reach the Fajr or Isha angle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum HighLatitudeRule {
     /// Return no time (`"--:--"`) if the solar angle is never crossed.
     None,
@@ -262,6 +265,7 @@ impl PrayerOffsets {
 
 /// Standard, well-documented global calculation method presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum MethodPreset {
     /// Muslim World League (`18° / 17°`).
     Mwl,
@@ -308,8 +312,67 @@ pub enum MethodPreset {
     Jordan,
 }
 
+/// The serde name of an enum field's variant written in any case, with or without `_` / `-` / spaces;
+/// unknown names are returned as given, so deserializing reports them.
+fn canonical_variant(field: &str, name: &str) -> String {
+    let variants: &[&str] = match field {
+        "mode" => &["Auto", "CalibratedOnly", "AstronomicalOnly"],
+        "asr_madhhab" => &["Shafii", "Hanafi"],
+        "high_latitude" => &["None", "MiddleOfTheNight", "OneSeventhOfTheNight", "AngleBased", "NearestLatitude"],
+        "rounding" => &["None", "Floor", "Nearest", "Ceil"],
+        "twilight" => &["Angles", "MoonsightingCommittee"],
+        "shafaq" => &["General", "Ahmer", "Abyad"],
+        "midnight_rule" => &["MaghribToFajr", "MaghribToSunrise"],
+        _ => return name.to_string(),
+    };
+    let norm = |s: &str| s.chars().filter(|c| !matches!(c, '_' | '-' | ' ')).collect::<String>().to_ascii_lowercase();
+    let want = norm(name);
+    variants.iter().find(|v| norm(v) == want).map_or_else(|| name.to_string(), |v| v.to_string())
+}
+
+impl MethodPreset {
+    /// Every preset.
+    pub const ALL: [MethodPreset; 21] = [Self::Mwl, Self::Isna, Self::Egypt, Self::UmmAlQura, Self::Karachi, Self::Dubai, Self::Qatar, Self::Kuwait, Self::Singapore, Self::TurkeyDiyanet, Self::MoonsightingCommittee, Self::Gulf, Self::France, Self::Russia, Self::Jakim, Self::Kemenag, Self::Tunisia, Self::Algeria, Self::Morocco, Self::Portugal, Self::Jordan];
+
+    /// Parses a preset name, ignoring case, `_`, `-` and spaces (`"umm_al_qura"`, `"UmmAlQura"`), plus the
+    /// aliases `muslim_world_league`, `muis`, `turkey`, `diyanet`, `moonsighting` and `uoif`.
+    pub fn parse(name: &str) -> Result<Self, PrayerError> {
+        let key: String = name.chars().filter(|c| !matches!(c, '_' | '-' | ' ')).collect::<String>().to_ascii_lowercase();
+        Ok(match key.as_str() {
+            "mwl" => Self::Mwl,
+            "isna" => Self::Isna,
+            "egypt" => Self::Egypt,
+            "ummalqura" => Self::UmmAlQura,
+            "karachi" => Self::Karachi,
+            "dubai" => Self::Dubai,
+            "qatar" => Self::Qatar,
+            "kuwait" => Self::Kuwait,
+            "singapore" => Self::Singapore,
+            "turkeydiyanet" => Self::TurkeyDiyanet,
+            "moonsightingcommittee" => Self::MoonsightingCommittee,
+            "gulf" => Self::Gulf,
+            "france" => Self::France,
+            "russia" => Self::Russia,
+            "jakim" => Self::Jakim,
+            "kemenag" => Self::Kemenag,
+            "tunisia" => Self::Tunisia,
+            "algeria" => Self::Algeria,
+            "morocco" => Self::Morocco,
+            "portugal" => Self::Portugal,
+            "jordan" => Self::Jordan,
+            "muslimworldleague" => Self::Mwl,
+            "muis" => Self::Singapore,
+            "turkey" | "diyanet" => Self::TurkeyDiyanet,
+            "moonsighting" => Self::MoonsightingCommittee,
+            "uoif" => Self::France,
+            _ => return Err(PrayerError::InvalidParameter(format!("unknown preset {name:?}"))),
+        })
+    }
+}
+
 /// How Fajr and Isha are found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[non_exhaustive]
 pub enum TwilightModel {
     /// The sun at `fajr_angle` / `isha_angle` below the horizon (or the isha interval).
     #[default]
@@ -322,6 +385,7 @@ pub enum TwilightModel {
 
 /// Twilight used for isha by [`TwilightModel::MoonsightingCommittee`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[non_exhaustive]
 pub enum Shafaq {
     /// Combination of the red and white twilight (the committee's default).
     #[default]
@@ -334,6 +398,7 @@ pub enum Shafaq {
 
 /// Which span of the night is halved for the middle of the night.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[non_exhaustive]
 pub enum MidnightRule {
     /// From maghrib to the next day's fajr.
     #[default]
@@ -344,6 +409,7 @@ pub enum MidnightRule {
 
 /// Controls whether Mihrab's calibrated country rules or the pure astronomical engine are used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum CalculationMode {
     /// Use Mihrab's calibrated rule automatically when `location.country_code` is calibrated,
     /// otherwise use the configured astronomical parameters.
@@ -354,10 +420,79 @@ pub enum CalculationMode {
     AstronomicalOnly,
 }
 
-/// Calculation configuration, with defaults `Auto` + `MWL`.
+/// Whether a [`crate::PrayerEngine`] uses official authority models (see [`crate::authority`]).
+///
+/// Set with [`crate::PrayerEngine::with_authorities`]. The default is [`AuthorityPolicy::Off`], which keeps
+/// every result exactly as before authorities existed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub enum AuthorityPolicy {
+    /// Never use an authority model.
+    #[default]
+    Off,
+    /// The chain: a calibrated country rule if there is one; otherwise the official authority for the place
+    /// (verified, `role: "official"`; regional before country-wide, then priority); otherwise the
+    /// astronomical engine with the configured method. An authority's extended coverage (Diyanet's model
+    /// for cities abroad) is never chosen here: ask for it with [`AuthorityPolicy::Only`].
+    /// Only applies in [`CalculationMode::Auto`]; the other modes keep their meaning.
+    Auto,
+    /// Always this authority (by id, e.g. `"dum-rt"`, drafts included); an error where it does not cover
+    /// the place.
+    Only(String),
+}
+
+impl AuthorityPolicy {
+    /// Parses the text form used by the JSON bindings: `"off"` (or empty), `"auto"`, or an authority id.
+    pub fn parse(s: &str) -> Result<Self, crate::PrayerError> {
+        let v = s.trim().to_ascii_lowercase();
+        match v.as_str() {
+            "" | "off" => Ok(Self::Off),
+            "auto" => Ok(Self::Auto),
+            id if crate::authority::ids().contains(&id) => Ok(Self::Only(v)),
+            _ => Err(crate::PrayerError::InvalidParameter(format!(
+                "unknown authorities value {s:?}: use \"off\", \"auto\" or one of {:?}",
+                crate::authority::ids()
+            ))),
+        }
+    }
+}
+
+impl AuthorityPolicy {
+    /// The text form: `"off"`, `"auto"` or the authority id.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Off => "off",
+            Self::Auto => "auto",
+            Self::Only(id) => id,
+        }
+    }
+}
+
+impl Serialize for AuthorityPolicy {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for AuthorityPolicy {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Option::<String>::deserialize(d)?;
+        Self::parse(v.as_deref().unwrap_or("off")).map_err(serde::de::Error::custom)
+    }
+}
+
+/// The rules that decide how a place is computed: method angles, Asr madhhab, horizon, high-latitude
+/// rule, rounding, offsets, extras, and which official authorities may be used. Defaults: `Auto` + MWL,
+/// authorities off.
+///
+/// Rules are plain data: build them with [`Rules::preset`], [`Rules::calibrated`], [`Rules::authority`]
+/// and the `with_*` builders (or from JSON with [`Rules::from_json`]), give them to one
+/// [`crate::PrayerEngine`] as its defaults, or per place with `prepare_with` / `batch_*_with`.
+/// Fields are public to read and change; new fields may be added in minor versions.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct CalculationConfig {
+#[non_exhaustive]
+pub struct Rules {
     pub mode: CalculationMode,
     pub fajr_angle: f64,
     pub isha_angle: f64,
@@ -384,16 +519,19 @@ pub struct CalculationConfig {
     /// Optional imsak, this many minutes before fajr. Off (`None`) by default: the fast begins at fajr, and
     /// this is only for products that want to show such a time.
     pub imsak_minutes: Option<f64>,
+    /// Which official authority models may compute a place (see [`AuthorityPolicy`]). Off by default.
+    /// In JSON: `"off"`, `"auto"` or an authority id.
+    pub authorities: AuthorityPolicy,
 }
 
-impl Default for CalculationConfig {
+impl Default for Rules {
     fn default() -> Self {
         Self::preset(MethodPreset::Mwl).with_mode(CalculationMode::Auto)
     }
 }
 
-impl CalculationConfig {
-    /// Builds an astronomical configuration from a standard `MethodPreset`.
+impl Rules {
+    /// Rules for a standard `MethodPreset` (astronomical, calibration not used).
     pub fn preset(preset: MethodPreset) -> Self {
         let mut cfg = Self {
             mode: CalculationMode::AstronomicalOnly,
@@ -412,6 +550,7 @@ impl CalculationConfig {
             shafaq: Shafaq::General,
             midnight_rule: MidnightRule::MaghribToFajr,
             imsak_minutes: None,
+            authorities: AuthorityPolicy::Off,
         };
         match preset {
             MethodPreset::Mwl => {}
@@ -541,6 +680,65 @@ impl CalculationConfig {
         Self::default().with_mode(CalculationMode::CalibratedOnly)
     }
 
+    /// Default rules computed by one authority model (e.g. `"diyanet"`, `"dum-rt"`), wherever it covers
+    /// the place; an error at `prepare` where it does not. The id is matched case-insensitively.
+    pub fn authority(id: impl Into<String>) -> Self {
+        Self::default().with_authorities(AuthorityPolicy::Only(id.into().trim().to_ascii_lowercase()))
+    }
+
+    /// Which official authority models may be used (see [`AuthorityPolicy`]).
+    pub fn with_authorities(mut self, policy: AuthorityPolicy) -> Self {
+        self.authorities = match policy {
+            AuthorityPolicy::Only(id) => AuthorityPolicy::Only(id.trim().to_ascii_lowercase()),
+            p => p,
+        };
+        self
+    }
+
+    /// Rules from a JSON object, as the JSON bindings (C FFI, WASM, Dart) receive them: any [`Rules`]
+    /// field, missing ones from the defaults. An optional `"preset"` (e.g. `"isna"`, `"umm_al_qura"`)
+    /// is the base instead of the defaults, and the object's other keys override it. `null` gives the
+    /// defaults.
+    pub fn from_json(value: &serde_json::Value) -> Result<Self, PrayerError> {
+        use serde_json::Value;
+        let obj = match value {
+            Value::Null => return Ok(Self::default()),
+            Value::Object(o) => o,
+            v => return Err(PrayerError::InvalidParameter(format!("rules must be an object, got {v}"))),
+        };
+        let base = match obj.get("preset") {
+            None | Some(Value::Null) => Self::default(),
+            Some(Value::String(name)) => Self::preset(MethodPreset::parse(name)?),
+            Some(v) => return Err(PrayerError::InvalidParameter(format!("preset must be a string, got {v}"))),
+        };
+        let mut merged = match serde_json::to_value(&base) {
+            Ok(Value::Object(m)) => m,
+            _ => return Err(PrayerError::Internal("rules did not serialize to an object".into())),
+        };
+        for (k, v) in obj {
+            if k == "preset" {
+                continue;
+            }
+            match (merged.get_mut(k), v) {
+                // a partial nested object (offsets, precaution, horizon) changes only the fields it names
+                (Some(Value::Object(base)), Value::Object(part)) => {
+                    for (pk, pv) in part {
+                        base.insert(pk.clone(), pv.clone());
+                    }
+                }
+                // enum names in any case and with `_` / `-` (`"hanafi"`, `"one_seventh_of_the_night"`)
+                (Some(Value::String(_)), Value::String(name)) => {
+                    merged.insert(k.clone(), Value::String(canonical_variant(k, name)));
+                }
+                _ => {
+                    merged.insert(k.clone(), v.clone());
+                }
+            }
+        }
+        serde_json::from_value(Value::Object(merged))
+            .map_err(|e| PrayerError::InvalidParameter(format!("invalid rules: {e}")))
+    }
+
     pub fn with_mode(mut self, mode: CalculationMode) -> Self {
         self.mode = mode;
         self
@@ -635,9 +833,12 @@ impl CalculationConfig {
 
 /// Identifies which engine produced a `PrayerDay`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum CalculationSource {
     Calibrated { country_code: String },
     Astronomical,
+    /// An official authority model (see [`crate::authority`]), e.g. `"dum-rt"`.
+    Authority { id: String },
 }
 
 /// Named prayer slot.
@@ -734,7 +935,7 @@ pub struct PrayerDay {
     pub time_zone: String,
     pub source: CalculationSource,
     pub is_ramadan: bool,
-    /// Only when [`CalculationConfig::imsak_minutes`] is set.
+    /// Only when [`Rules::imsak_minutes`] is set.
     pub imsak: Option<PrayerInstant>,
     pub fajr: PrayerInstant,
     pub sunrise: PrayerInstant,

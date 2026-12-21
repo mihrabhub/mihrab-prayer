@@ -77,22 +77,67 @@ schedules = engine.batch_year(cities, 2026)
 ten_years = engine.batch_range(cities, "2020-01-01", "2029-12-31")
 ```
 
-### Custom Configuration (`CalculationConfig`)
+### Rules: how a place is computed
+
+All settings live in one value, `Rules`. Create it with the constructor or a preset, change it with the `with_*`
+methods (each returns new rules), and give it to one engine:
 
 ```python
-from mihrab_prayer import CalculationConfig, PrayerEngine
+from mihrab_prayer import Location, PrayerEngine, Rules
 
-# Force a global astronomical preset (mwl, isna, egypt, umm_al_qura, karachi, dubai, qatar, kuwait, singapore, turkey_diyanet, moonsighting, gulf, france, russia)
-cfg = CalculationConfig(
-    mode="astronomical",
-    preset="karachi",
-    asr_madhhab="hanafi",
-    high_latitude="one_seventh",
-    rounding="nearest",
-    imsak_minutes=10.0,
-)
-engine = PrayerEngine(cfg)
+# presets: mwl, isna, egypt, umm_al_qura, karachi, dubai, qatar, kuwait, singapore, turkey_diyanet,
+# moonsighting, gulf, france, russia, jakim, kemenag, tunisia, algeria, morocco, portugal, jordan
+rules = Rules(mode="astronomical", preset="karachi", asr_madhhab="hanafi",
+              high_latitude="one_seventh", imsak_minutes=10.0)
+rules = rules.with_offsets(fajr=2, isha=-1).with_precaution(maghrib=3).with_horizon(use_elevation=False)
+engine = PrayerEngine(rules)
 ```
+
+Arguments you leave out keep the base's value: `Rules()` equals the engine's default rules, and
+`Rules(preset="isna")` keeps the preset's own settings. Other builders: `with_fajr_angle`, `with_isha_angle`,
+`with_isha_interval`, `with_ramadan_isha_interval`, `with_asr_madhhab`, `with_high_latitude`, `with_rounding`,
+`accurate()` (keep the seconds), `with_twilight("moonsighting", shafaq="ahmer")`, `with_midnight_rule`,
+`with_imsak`, `with_sunnah_times`, `with_authorities`. `Rules.from_json` / `to_json` round-trip them.
+
+### One engine, rules per place
+
+```python
+engine = PrayerEngine()                                   # default rules
+berlin = Location(52.52, 13.405, "Europe/Berlin", country_code="DE")
+kazan = Location(55.7963, 49.1088, "Europe/Moscow", country_code="RU")
+isna = Rules.preset("isna").with_asr_madhhab("hanafi")
+
+day = engine.prepare_with(berlin, isna).day(2026, 12, 15)            # rules for one place
+days = engine.batch_day_with([kazan, (berlin, isna)], 2026, 12, 15)  # a Location = the defaults
+# also batch_month_with, batch_year_with, batch_range_with
+
+calc = engine.prepare(berlin)
+engine.set_rules(isna)                 # the user changed the settings: safe while other threads compute
+if not engine.is_current(calc):        # a prepared place keeps the rules it was prepared with
+    calc = engine.prepare(berlin)
+```
+
+Rules given for a place replace the defaults entirely; nothing is mixed field by field.
+
+### Official authorities
+
+Besides the 23 calibrated countries, some authorities have their own model: `diyanet` (Türkiye, and its rule
+extended to cities worldwide), `dum-rt` (Tatarstan) and `takvim-izbih` (Bosnia and Herzegovina, Sandžak). They are
+off by default:
+
+```python
+auto = PrayerEngine(Rules(authorities="auto"))    # calibrated first, then the place's official body, then your method
+print(auto.day(kazan, 2026, 12, 15).authority)    # "dum-rt"
+diyanet = PrayerEngine(Rules.authority("diyanet"))  # Diyanet's model anywhere it covers, e.g. a Turkish mosque in Berlin
+print(diyanet.day(berlin, 2026, 12, 15).source)   # "authority"
+```
+
+`day.source` is `"calibrated"`, `"astronomical"` or `"authority"`, and `day.authority` names the authority.
+`mihrab_prayer.authority_ids()` lists them.
+
+Upgrading from 1.x: `CalculationConfig` is now `Rules`, `PrayerEngine(config=...)` is `PrayerEngine(rules=...)`,
+and the JSON functions take `rules_json` (see
+[MIGRATION-2.0.md](https://github.com/mihrabhub/mihrab-prayer/blob/main/docs/MIGRATION-2.0.md)).
 
 ---
 
@@ -156,7 +201,7 @@ print(mihrab_prayer.calibrated_countries())
 print(mihrab_prayer.is_calibrated_country("MY"))  # True
 ```
 
-The low-level JSON functions (`calculate_day`, `calculate_month`, `calculate_year`, `calculate_range`, `batch_day`, `batch_month`, `batch_year`, `batch_range`, `sunnah_times`, `solar_position`) remain available for full backward compatibility.
+The low-level JSON functions (`calculate_day`, `calculate_month`, `calculate_year`, `calculate_range`, `batch_day`, `batch_month`, `batch_year`, `batch_range`, `sunnah_times`, `solar_position`) take an optional `rules_json`: the same object as `Rules.from_json`, with an optional `"preset"` as the base.
 
 ---
 

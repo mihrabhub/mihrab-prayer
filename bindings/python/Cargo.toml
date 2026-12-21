@@ -1,6 +1,6 @@
 ﻿[package]
 name = "mihrab-prayer-py"
-version = "1.2.2"
+version = "2.0.0"
 edition = "2021"
 description = "Python (PyO3) bindings for mihrab-prayer (https://mihrabhub.com)."
 license = "MPL-2.0"

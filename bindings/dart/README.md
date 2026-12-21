@@ -24,23 +24,47 @@ import 'package:mihrab_prayer/mihrab_prayer.dart';
 void main() {
   final engine = MihrabPrayer.open('libmihrab_prayer.so');
 
-  final day = engine.day(
-    location: {
+  final makkah = {
       'latitude': 21.4225,
       'longitude': 39.8262,
       'time_zone': 'Asia/Riyadh',
       'country_code': 'SA',
       'city_name': 'Makkah',
       'elevation_m': 277.0,
-    },
-    date: '2026-12-15',
-  );
+  };
+  final day = engine.day(location: makkah, date: '2026-12-15');
 
   print(day['fajr']['time24']);
   print(day['maghrib']['time24']);
   print('Engine: ${engine.engineVersion()} | Rules: ${engine.rulesVersion()}');
 }
 ```
+
+## Rules
+
+Every call takes optional `rules`: leave it out for the defaults (calibrated where available, MWL elsewhere), or
+give a map with `preset` as the base and only the keys you change. Nested maps change only the keys they name.
+In `batchDay` a location may carry its own `rules`.
+
+```dart
+final berlin = {'latitude': 52.52, 'longitude': 13.405, 'time_zone': 'Europe/Berlin', 'country_code': 'DE'};
+final isna = {'preset': 'isna', 'asr_madhhab': 'hanafi', 'offsets': {'fajr': 2}};
+
+final berlinDay = engine.day(location: berlin, date: '2026-12-15', rules: isna);
+final both = engine.batchDay(
+  locations: [makkah, {...berlin, 'rules': isna}],
+  date: '2026-12-15',
+);
+print(both[1]['day']['fajr']['time24']);
+```
+
+**Official authorities.** Besides the 23 calibrated countries, some authorities have their own model: `diyanet`
+(Türkiye, and its rule extended to cities worldwide), `dum-rt` (Tatarstan) and `takvim-izbih` (Bosnia and
+Herzegovina, Sandžak). They are off by default; `'authorities': 'auto'` uses the place's official body where there
+is one, and `'authorities': 'diyanet'` asks for one by name. `day['source']` says who computed the day, for example
+`{'Authority': {'id': 'dum-rt'}}`.
+
+Upgrading from 1.x: the `config` parameter is now `rules`, with the same keys plus `preset` and `authorities`.
 
 ## Links
 

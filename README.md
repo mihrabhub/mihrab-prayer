@@ -59,6 +59,47 @@ from mihrab_prayer.adhan import PrayerTimes, CalculationMethod
 pt = PrayerTimes((51.5072, -0.1276), date(2026, 6, 15), calculation_method=CalculationMethod.MUSLIM_WORLD_LEAGUE, time_zone=ZoneInfo("Europe/London"))
 ```
 
+## Rules: one engine, your rules per place
+
+All settings live in one value, `Rules`: method angles, Asr madhhab, horizon and elevation, high-latitude rule,
+rounding, precaution minutes, offsets, imsak, the night's thirds, and which official authorities may be used.
+One engine computes with default rules; any call can take other rules for one place, and the defaults can change
+at any time, also while other threads compute.
+
+```rust
+use mihrab_prayer::{AsrMadhhab, Location, MethodPreset, PrayerEngine, Rules};
+
+let engine = PrayerEngine::default();                    // default rules: calibrated where available, MWL elsewhere
+let berlin = Location::new(52.52, 13.405, "Europe/Berlin").with_country("DE");
+let kazan = Location::new(55.7963, 49.1088, "Europe/Moscow").with_country("RU");
+
+let isna = Rules::preset(MethodPreset::Isna).with_asr_madhhab(AsrMadhhab::Hanafi);
+let diyanet = Rules::authority("diyanet");               // Diyanet's own model, for a Turkish mosque abroad
+
+let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 13).unwrap();
+let day = engine.prepare_with(&berlin, &diyanet)?.day(date)?;                // rules for one place
+let days = engine.batch_day_with(&[(&kazan, None), (&berlin, Some(&isna))], date); // None = the defaults
+engine.set_rules(isna.clone());                          // the user changed the method in the settings
+```
+
+Rules given for a place replace the defaults entirely (no field-by-field mixing). A prepared place keeps the rules
+it was prepared with; `engine.is_current(&prepared)` tells whether to prepare it again.
+
+**Official authorities.** Besides the 23 calibrated countries, some authorities have their own model: Diyanet
+(Türkiye, and its rule extended to cities worldwide), DUM RT (Tatarstan) and IZBiH (Bosnia and Herzegovina, Sandžak).
+They are off by default. `Rules::default().with_authorities(AuthorityPolicy::Auto)` uses the official authority of
+a place where there is one (calibrated countries first, then the place's official body, then your method);
+`Rules::authority("diyanet")` asks for one by name. Each day says who computed it in `day.source`
+(`Calibrated`, `Astronomical` or `Authority { id }`).
+
+The JSON bindings (C FFI, WASM, Dart) take the same rules as an object, with an optional `"preset"` as the base:
+
+```json
+{ "preset": "isna", "asr_madhhab": "hanafi", "offsets": { "fajr": 2 }, "authorities": "auto" }
+```
+
+Upgrading from 1.x: see [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md).
+
 ## Features
 - **Lightweight, Fast & 100% Offline:** zero runtime dependencies, no network calls, no API keys — native Rust performance with `PreparedLocation` caching and multi-core `rayon` batching (~870,000 prayer times/sec).
 - **Calibrated Country Rules (23 countries):** the same rules and the same results as the Mihrab app, verified
@@ -70,6 +111,8 @@ pt = PrayerTimes((51.5072, -0.1276), date(2026, 6, 15), calculation_method=Calcu
 - **Full Customization:** elevation toggle, asymmetric sunrise/sunset horizon dip, precaution minutes, offsets,
   high-latitude rules (middle of the night, one seventh, angle-based, nearest latitude), rounding, optional imsak,
   midnight and the last third of the night, multi-city batches.
+- **Official authority models (opt-in):** Diyanet, DUM RT (Tatarstan) and IZBiH (Bosnia and Herzegovina),
+  each reproducing the authority's published timetable from its own rule.
 - **Solar & Qibla Utilities:** `solar_position()` and `qibla()` (bearing + distance in km).
 
 ## Use it in your product

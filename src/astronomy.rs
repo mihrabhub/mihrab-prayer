@@ -4,14 +4,14 @@
 
 //! Pure astronomical prayer-time solver, solar position, and Qibla calculations.
 
-use chrono::{Datelike, NaiveDate, TimeZone};
-use chrono_tz::Tz;
+use chrono::{Datelike, NaiveDate};
+use crate::tz::{Local, Zone};
 
 use crate::calibrated;
 use crate::error::PrayerError;
 use crate::ramadan;
 use crate::types::{
-    AsrMadhhab, CalculationConfig, CalculationSource, HighLatitudeRule, Location, PrayerDay,
+    AsrMadhhab, Rules, CalculationSource, HighLatitudeRule, Location, PrayerDay,
     PrayerInstant, QiblaInfo, RoundingMode, Shafaq, SolarPosition, TwilightModel,
 };
 
@@ -58,26 +58,26 @@ pub fn qibla(latitude: f64, longitude: f64) -> Result<QiblaInfo, PrayerError> {
     })
 }
 
-pub(crate) fn local_midnight_ms(date: NaiveDate, tz: Tz) -> Result<f64, PrayerError> {
+pub(crate) fn local_midnight_ms(date: NaiveDate, tz: &Zone) -> Result<f64, PrayerError> {
     let naive = date
         .and_hms_opt(0, 0, 0)
         .ok_or_else(|| PrayerError::InvalidDate(date.to_string()))?;
-    let dt = match tz.from_local_datetime(&naive) {
-        chrono::LocalResult::Single(d) => d,
-        chrono::LocalResult::Ambiguous(d, _) => d,
-        chrono::LocalResult::None => {
+    let ms = match tz.from_local(naive) {
+        Local::Single(d) => d,
+        Local::Ambiguous(d) => d,
+        Local::None => {
             // DST spring-forward gap at midnight: anchor from 01:00 and subtract 1h.
             let n1 = date
                 .and_hms_opt(1, 0, 0)
                 .ok_or_else(|| PrayerError::InvalidDate(date.to_string()))?;
-            let d1 = tz
-                .from_local_datetime(&n1)
-                .earliest()
-                .ok_or_else(|| PrayerError::InvalidDate(date.to_string()))?;
-            return Ok((d1.timestamp_millis() - 3_600_000) as f64);
+            let d1 = match tz.from_local(n1) {
+                Local::Single(d) | Local::Ambiguous(d) => d,
+                Local::None => return Err(PrayerError::InvalidDate(date.to_string())),
+            };
+            return Ok((d1 - 3_600_000) as f64);
         }
     };
-    Ok(dt.timestamp_millis() as f64)
+    Ok(ms as f64)
 }
 
 pub(crate) fn apply_rounding(minutes: f64, mode: RoundingMode) -> f64 {
@@ -89,12 +89,24 @@ pub(crate) fn apply_rounding(minutes: f64, mode: RoundingMode) -> f64 {
     }
 }
 
-pub(crate) fn make_instant(midnight_ms: f64, raw_minutes: Option<f64>, offset_min: f64, mode: RoundingMode) -> PrayerInstant {
+/// `raw_minutes` are minutes elapsed since local midnight. On a day the clock changes (DST), elapsed
+/// minutes and the wall clock differ after the change, so the shown minutes are moved by the change in
+/// UTC offset between the midnight anchor and the prayer; the instant itself is unchanged.
+pub(crate) fn make_instant(
+    midnight_ms: f64,
+    raw_minutes: Option<f64>,
+    offset_min: f64,
+    mode: RoundingMode,
+    tz: &Zone,
+    midnight_offset_secs: i64,
+) -> PrayerInstant {
     let Some(v) = raw_minutes else {
         return PrayerInstant::none();
     };
     let m = apply_rounding(v + offset_min, mode);
-    PrayerInstant::at(m, (midnight_ms + m * MIN_MS).round() as i64)
+    let ts = (midnight_ms + m * MIN_MS).round() as i64;
+    let shift_secs = tz.offset_secs_at(ts) - midnight_offset_secs;
+    PrayerInstant::at(m + shift_secs as f64 / 60.0, ts)
 }
 
 // Moonsighting Committee Worldwide seasonal twilight, as implemented in adhan-js (Astronomical.ts,
@@ -199,7 +211,7 @@ fn solve_altitude(midnight_ms: f64, lat: f64, lng: f64, target_deg: f64, mut lo:
 pub(crate) struct PreparedAstronomical {
     lat: f64,
     lng: f64,
-    tz: Tz,
+    tz: Zone,
     time_zone: String,
     sunrise_alt: f64,
     sunset_alt: f64,
@@ -207,17 +219,15 @@ pub(crate) struct PreparedAstronomical {
     isha_alt: f64,
     shadow: f64,
     total_off: crate::types::PrayerOffsets,
-    config: CalculationConfig,
+    config: Rules,
 }
 
 impl PreparedAstronomical {
-    pub(crate) fn new(loc: &Location, config: &CalculationConfig) -> Result<Self, PrayerError> {
+    pub(crate) fn new(loc: &Location, config: &Rules) -> Result<Self, PrayerError> {
         loc.validate()?;
         config.validate()?;
-        let tz: Tz = loc
-            .time_zone
-            .parse()
-            .map_err(|_| PrayerError::InvalidTimeZone(loc.time_zone.clone()))?;
+        let tz = Zone::parse(&loc.time_zone)
+            .ok_or_else(|| PrayerError::InvalidTimeZone(loc.time_zone.clone()))?;
         let elev_dip = config.horizon.elevation_dip(loc.elevation_m);
         let twilight_dip = if config.horizon.apply_elevation_to_twilight {
             elev_dip
@@ -242,8 +252,14 @@ impl PreparedAstronomical {
         })
     }
 
+    pub(crate) fn zone(&self) -> &Zone {
+        &self.tz
+    }
+
     pub(crate) fn day(&self, date: NaiveDate) -> Result<PrayerDay, PrayerError> {
-        let mid = local_midnight_ms(date, self.tz)?;
+        let mid = local_midnight_ms(date, &self.tz)?;
+        // The UTC offset the midnight anchor was taken in (the new offset when midnight falls in a gap).
+        let mid_off = (date.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp_millis() - mid as i64) / 1000;
         let is_ramadan = ramadan::is_ramadan_date(date).unwrap_or(false);
         let lat = self.lat;
         let lng = self.lng;
@@ -359,22 +375,22 @@ impl PreparedAstronomical {
             source: CalculationSource::Astronomical,
             is_ramadan,
             imsak: None,
-            fajr: make_instant(mid, fajr_raw, self.total_off.fajr, config.rounding),
-            sunrise: make_instant(mid, sunrise_raw, self.total_off.sunrise, config.rounding),
-            dhuhr: make_instant(mid, Some(noon), self.total_off.dhuhr, config.rounding),
-            asr: make_instant(mid, asr_raw, self.total_off.asr, config.rounding),
-            maghrib: make_instant(mid, maghrib_raw, self.total_off.maghrib, config.rounding),
-            isha: make_instant(mid, isha_raw, self.total_off.isha, config.rounding),
+            fajr: make_instant(mid, fajr_raw, self.total_off.fajr, config.rounding, &self.tz, mid_off),
+            sunrise: make_instant(mid, sunrise_raw, self.total_off.sunrise, config.rounding, &self.tz, mid_off),
+            dhuhr: make_instant(mid, Some(noon), self.total_off.dhuhr, config.rounding, &self.tz, mid_off),
+            asr: make_instant(mid, asr_raw, self.total_off.asr, config.rounding, &self.tz, mid_off),
+            maghrib: make_instant(mid, maghrib_raw, self.total_off.maghrib, config.rounding, &self.tz, mid_off),
+            isha: make_instant(mid, isha_raw, self.total_off.isha, config.rounding, &self.tz, mid_off),
             sunnah: None,
         })
     }
 }
 
-/// Calculates a full day of prayer times using the pure astronomical solver with all `CalculationConfig` options.
+/// Calculates a full day of prayer times using the pure astronomical solver with all `Rules` options.
 pub fn calculate_astronomical_day(
     loc: &Location,
     date: NaiveDate,
-    config: &CalculationConfig,
+    config: &Rules,
 ) -> Result<PrayerDay, PrayerError> {
     PreparedAstronomical::new(loc, config)?.day(date)
 }

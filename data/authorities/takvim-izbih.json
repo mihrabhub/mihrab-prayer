@@ -1,0 +1,880 @@
+{
+  "spec_version": 2,
+  "id": "takvim-izbih",
+  "name": "Islamska zajednica u Bosni i Hercegovini (Takvim / vaktija.ba)",
+  "model": "takvim-izbih-2026",
+  "status": "verified",
+  "sources": [
+    {
+      "kind": "published_tables",
+      "what": "Official vaktija.ba 2026 JSON API (118 locations in BiH & Sandžak)",
+      "url": "https://api.vaktija.ba/vaktija/v1",
+      "note": "17 cities x 365 days (12 north of Sarajevo gated + 5 south of Sarajevo reported only)"
+    },
+    {
+      "kind": "study_model",
+      "what": "authorities_models_v2_frozen.py (predict_takvim_izbih — signed latitude only)",
+      "sha256": "C2BDEA88F2F2EC6E1779FC908B0988EF386B12709D377E9F581C22FBEF3BED2B"
+    },
+    {
+      "kind": "official_document",
+      "what": "RS-Sandzak administrative boundary (6 Serbian municipalities: Novi Pazar, Tutin, Sjenica, Prijepolje, Priboj, Nova Varoš)",
+      "url": "https://www.openstreetmap.org/",
+      "note": "OpenStreetMap Nominatim (ODbL): relation/2867383 (Град Нови Пазар); relation/2867385 (Општина Тутин); relation/2872872 (Општина Сјеница); relation/2872871 (Општина Пријепоље); relation/2872870 (Општина Прибој); relation/2872868 (Општина Нова Варош)"
+    }
+  ],
+  "sun": {
+    "evaluation": "daily_00utc",
+    "ephemeris": "meeus_ch25",
+    "horizon_deg": -0.8333,
+    "elevation": "ignored"
+  },
+  "angles": {
+    "fajr_deg": 18.0,
+    "isha": {
+      "kind": "angle",
+      "deg": 16.0
+    }
+  },
+  "asr": "shafii",
+  "temkin_min": {
+    "fajr": 0,
+    "sunrise": -6,
+    "dhuhr": 1,
+    "asr": 0,
+    "maghrib": 6,
+    "isha": 0
+  },
+  "rounding": {
+    "mode": "half_up",
+    "utc_offset": "local_noon_fold0"
+  },
+  "time_zone": "iana",
+  "high_latitude": {
+    "rule": "none",
+    "notes": "Sarajevo master reference (43.8486, 18.3564); city shift = 4*(18.3564 - lng) +/- (ha_sr(lat, dec) - ha_sr(43.8486, dec)) using signed latitude ONLY."
+  },
+  "coverage": {
+    "BA": {
+      "priority": 20,
+      "note": "National Takvim for Bosnia and Herzegovina.",
+      "role": "official"
+    },
+    "RS": {
+      "priority": 10,
+      "regions": [
+        {
+          "id": "RS-Sandzak",
+          "name": "Sandžak (Serbia: 6 municipalities)",
+          "bbox": [
+            19.2214,
+            42.8328,
+            20.6926,
+            43.639
+          ],
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    20.2267,
+                    43.2208
+                  ],
+                  [
+                    20.2584,
+                    43.2185
+                  ],
+                  [
+                    20.2547,
+                    43.1979
+                  ],
+                  [
+                    20.2987,
+                    43.1844
+                  ],
+                  [
+                    20.3895,
+                    43.0772
+                  ],
+                  [
+                    20.4265,
+                    43.0791
+                  ],
+                  [
+                    20.4173,
+                    43.044
+                  ],
+                  [
+                    20.4284,
+                    43.0267
+                  ],
+                  [
+                    20.461,
+                    43.0035
+                  ],
+                  [
+                    20.5139,
+                    43.0159
+                  ],
+                  [
+                    20.5116,
+                    42.9729
+                  ],
+                  [
+                    20.5465,
+                    42.9612
+                  ],
+                  [
+                    20.5814,
+                    43.0128
+                  ],
+                  [
+                    20.6405,
+                    43.0068
+                  ],
+                  [
+                    20.641,
+                    43.0224
+                  ],
+                  [
+                    20.6714,
+                    43.0391
+                  ],
+                  [
+                    20.6562,
+                    43.0737
+                  ],
+                  [
+                    20.6926,
+                    43.0907
+                  ],
+                  [
+                    20.6586,
+                    43.1538
+                  ],
+                  [
+                    20.6116,
+                    43.1694
+                  ],
+                  [
+                    20.6095,
+                    43.1921
+                  ],
+                  [
+                    20.578,
+                    43.2192
+                  ],
+                  [
+                    20.4633,
+                    43.2882
+                  ],
+                  [
+                    20.388,
+                    43.2927
+                  ],
+                  [
+                    20.3435,
+                    43.2768
+                  ],
+                  [
+                    20.2956,
+                    43.3118
+                  ],
+                  [
+                    20.2708,
+                    43.2984
+                  ],
+                  [
+                    20.2604,
+                    43.2531
+                  ],
+                  [
+                    20.2267,
+                    43.2208
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    20.0639,
+                    43.0068
+                  ],
+                  [
+                    20.1217,
+                    42.9637
+                  ],
+                  [
+                    20.1488,
+                    42.9889
+                  ],
+                  [
+                    20.1885,
+                    42.9602
+                  ],
+                  [
+                    20.3456,
+                    42.9112
+                  ],
+                  [
+                    20.3535,
+                    42.8328
+                  ],
+                  [
+                    20.4087,
+                    42.8472
+                  ],
+                  [
+                    20.4413,
+                    42.8339
+                  ],
+                  [
+                    20.539,
+                    42.8853
+                  ],
+                  [
+                    20.4846,
+                    42.9338
+                  ],
+                  [
+                    20.5153,
+                    42.969
+                  ],
+                  [
+                    20.5157,
+                    43.0145
+                  ],
+                  [
+                    20.461,
+                    43.0035
+                  ],
+                  [
+                    20.4284,
+                    43.0267
+                  ],
+                  [
+                    20.4173,
+                    43.044
+                  ],
+                  [
+                    20.4265,
+                    43.0791
+                  ],
+                  [
+                    20.3895,
+                    43.0772
+                  ],
+                  [
+                    20.2987,
+                    43.1844
+                  ],
+                  [
+                    20.165,
+                    43.136
+                  ],
+                  [
+                    20.175,
+                    43.112
+                  ],
+                  [
+                    20.1227,
+                    43.0973
+                  ],
+                  [
+                    20.0639,
+                    43.0068
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    19.7615,
+                    43.1865
+                  ],
+                  [
+                    19.7769,
+                    43.1379
+                  ],
+                  [
+                    19.8371,
+                    43.1157
+                  ],
+                  [
+                    19.8387,
+                    43.094
+                  ],
+                  [
+                    19.8699,
+                    43.1131
+                  ],
+                  [
+                    19.9166,
+                    43.086
+                  ],
+                  [
+                    19.9699,
+                    43.1128
+                  ],
+                  [
+                    19.9674,
+                    43.0872
+                  ],
+                  [
+                    19.9921,
+                    43.0518
+                  ],
+                  [
+                    20.0639,
+                    43.0068
+                  ],
+                  [
+                    20.1227,
+                    43.0973
+                  ],
+                  [
+                    20.175,
+                    43.112
+                  ],
+                  [
+                    20.165,
+                    43.136
+                  ],
+                  [
+                    20.1963,
+                    43.1563
+                  ],
+                  [
+                    20.2966,
+                    43.1753
+                  ],
+                  [
+                    20.2547,
+                    43.1979
+                  ],
+                  [
+                    20.2584,
+                    43.2185
+                  ],
+                  [
+                    20.2267,
+                    43.2208
+                  ],
+                  [
+                    20.2604,
+                    43.2531
+                  ],
+                  [
+                    20.2708,
+                    43.2984
+                  ],
+                  [
+                    20.296,
+                    43.3115
+                  ],
+                  [
+                    20.2689,
+                    43.335
+                  ],
+                  [
+                    20.1446,
+                    43.3122
+                  ],
+                  [
+                    20.1172,
+                    43.3335
+                  ],
+                  [
+                    20.1255,
+                    43.3517
+                  ],
+                  [
+                    20.0627,
+                    43.4369
+                  ],
+                  [
+                    20.0155,
+                    43.42
+                  ],
+                  [
+                    20.0099,
+                    43.3988
+                  ],
+                  [
+                    19.9435,
+                    43.4074
+                  ],
+                  [
+                    19.91,
+                    43.3746
+                  ],
+                  [
+                    19.9109,
+                    43.35
+                  ],
+                  [
+                    19.8786,
+                    43.3432
+                  ],
+                  [
+                    19.8795,
+                    43.32
+                  ],
+                  [
+                    19.8987,
+                    43.3073
+                  ],
+                  [
+                    19.8342,
+                    43.2921
+                  ],
+                  [
+                    19.8294,
+                    43.2716
+                  ],
+                  [
+                    19.8518,
+                    43.2434
+                  ],
+                  [
+                    19.84,
+                    43.232
+                  ],
+                  [
+                    19.8655,
+                    43.2109
+                  ],
+                  [
+                    19.8599,
+                    43.1917
+                  ],
+                  [
+                    19.7615,
+                    43.1865
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    19.4422,
+                    43.4354
+                  ],
+                  [
+                    19.4726,
+                    43.4022
+                  ],
+                  [
+                    19.444,
+                    43.3894
+                  ],
+                  [
+                    19.4611,
+                    43.3448
+                  ],
+                  [
+                    19.528,
+                    43.3171
+                  ],
+                  [
+                    19.5448,
+                    43.2476
+                  ],
+                  [
+                    19.6181,
+                    43.2305
+                  ],
+                  [
+                    19.6407,
+                    43.189
+                  ],
+                  [
+                    19.7457,
+                    43.159
+                  ],
+                  [
+                    19.7727,
+                    43.1685
+                  ],
+                  [
+                    19.7633,
+                    43.189
+                  ],
+                  [
+                    19.8641,
+                    43.197
+                  ],
+                  [
+                    19.8289,
+                    43.281
+                  ],
+                  [
+                    19.8991,
+                    43.3082
+                  ],
+                  [
+                    19.8575,
+                    43.3674
+                  ],
+                  [
+                    19.8214,
+                    43.3707
+                  ],
+                  [
+                    19.8052,
+                    43.4065
+                  ],
+                  [
+                    19.7659,
+                    43.4336
+                  ],
+                  [
+                    19.7009,
+                    43.4401
+                  ],
+                  [
+                    19.6115,
+                    43.4966
+                  ],
+                  [
+                    19.5743,
+                    43.471
+                  ],
+                  [
+                    19.5042,
+                    43.4907
+                  ],
+                  [
+                    19.4422,
+                    43.4354
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    19.2214,
+                    43.4832
+                  ],
+                  [
+                    19.3343,
+                    43.4366
+                  ],
+                  [
+                    19.3493,
+                    43.4157
+                  ],
+                  [
+                    19.444,
+                    43.3894
+                  ],
+                  [
+                    19.4726,
+                    43.4022
+                  ],
+                  [
+                    19.4425,
+                    43.4414
+                  ],
+                  [
+                    19.493,
+                    43.4846
+                  ],
+                  [
+                    19.5743,
+                    43.471
+                  ],
+                  [
+                    19.6108,
+                    43.4966
+                  ],
+                  [
+                    19.6331,
+                    43.4909
+                  ],
+                  [
+                    19.6531,
+                    43.5074
+                  ],
+                  [
+                    19.6601,
+                    43.5443
+                  ],
+                  [
+                    19.7058,
+                    43.5662
+                  ],
+                  [
+                    19.6858,
+                    43.5963
+                  ],
+                  [
+                    19.6607,
+                    43.5708
+                  ],
+                  [
+                    19.5952,
+                    43.6132
+                  ],
+                  [
+                    19.4985,
+                    43.639
+                  ],
+                  [
+                    19.4918,
+                    43.5964
+                  ],
+                  [
+                    19.5111,
+                    43.5862
+                  ],
+                  [
+                    19.4807,
+                    43.5717
+                  ],
+                  [
+                    19.3924,
+                    43.5737
+                  ],
+                  [
+                    19.4019,
+                    43.5876
+                  ],
+                  [
+                    19.3694,
+                    43.6107
+                  ],
+                  [
+                    19.3368,
+                    43.5885
+                  ],
+                  [
+                    19.2637,
+                    43.6069
+                  ],
+                  [
+                    19.2555,
+                    43.5979
+                  ],
+                  [
+                    19.2727,
+                    43.5966
+                  ],
+                  [
+                    19.2459,
+                    43.5927
+                  ],
+                  [
+                    19.2508,
+                    43.5294
+                  ],
+                  [
+                    19.2226,
+                    43.5271
+                  ],
+                  [
+                    19.2214,
+                    43.4832
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    19.6331,
+                    43.4909
+                  ],
+                  [
+                    19.6663,
+                    43.4549
+                  ],
+                  [
+                    19.7659,
+                    43.4336
+                  ],
+                  [
+                    19.8052,
+                    43.4065
+                  ],
+                  [
+                    19.8214,
+                    43.3707
+                  ],
+                  [
+                    19.8549,
+                    43.3697
+                  ],
+                  [
+                    19.8786,
+                    43.3432
+                  ],
+                  [
+                    19.9107,
+                    43.3501
+                  ],
+                  [
+                    19.9099,
+                    43.3746
+                  ],
+                  [
+                    19.944,
+                    43.4078
+                  ],
+                  [
+                    20.0098,
+                    43.3989
+                  ],
+                  [
+                    20.0155,
+                    43.42
+                  ],
+                  [
+                    20.0627,
+                    43.4369
+                  ],
+                  [
+                    20.0281,
+                    43.4981
+                  ],
+                  [
+                    19.9429,
+                    43.5246
+                  ],
+                  [
+                    19.9161,
+                    43.5513
+                  ],
+                  [
+                    19.9413,
+                    43.5684
+                  ],
+                  [
+                    19.9444,
+                    43.5927
+                  ],
+                  [
+                    19.8242,
+                    43.6068
+                  ],
+                  [
+                    19.7953,
+                    43.5905
+                  ],
+                  [
+                    19.7592,
+                    43.6381
+                  ],
+                  [
+                    19.6932,
+                    43.5858
+                  ],
+                  [
+                    19.7056,
+                    43.5629
+                  ],
+                  [
+                    19.6601,
+                    43.5443
+                  ],
+                  [
+                    19.6531,
+                    43.5074
+                  ],
+                  [
+                    19.6331,
+                    43.4909
+                  ]
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "note": "Covers Sandžak municipalities only (not all of Serbia).",
+      "role": "official"
+    }
+  },
+  "source_errors": [
+    {
+      "id": "abs-dlat",
+      "where": [
+        "BA: Mostar (43.34°N), Goražde (43.67°N), Konjic (43.65°N), Trebinje (42.71°N)",
+        "RS: Novi Pazar (43.14°N)"
+      ],
+      "cause": "Published vaktija.ba / Takvim IZBiH tables use unsigned |lat - 43.8486| instead of the signed difference (lat - 43.8486) when shifting daylight half-duration from Sarajevo, so cities south of Sarajevo receive the day length of a city equally far north (e.g., on 2026-06-21 Trebinje 42.71°N publishes 949m daylight, identical to northern Banja Luka 44.78°N, vs Sarajevo 941m).",
+      "evidence": "Blind test on 4 southern cities not used in calibration (Mostar, Goražde, Konjic, Trebinje, Novi Pazar): v1 abs_dlat scored 90.64–98.26% within 1m (Max 2–3m) vs signed model 29.50–82.88% within 1m (Max 3–10m). Owner decision: use signed latitude only (no abs switch).",
+      "scores_comparison": [
+        {
+          "city": "BA:Goražde",
+          "lat": 43.66795,
+          "orig_split": "holdout",
+          "signed_within1_pct": 82.88,
+          "signed_max_abs_min": 3,
+          "vaktija_abs_dlat_within1_pct_v1": 97.9
+        },
+        {
+          "city": "BA:Konjic",
+          "lat": 43.65126,
+          "orig_split": "fresh_holdout",
+          "signed_within1_pct": 77.12,
+          "signed_max_abs_min": 3,
+          "vaktija_abs_dlat_within1_pct_v1": 97.58
+        },
+        {
+          "city": "BA:Mostar",
+          "lat": 43.34333,
+          "orig_split": "calibration",
+          "signed_within1_pct": 44.66,
+          "signed_max_abs_min": 5,
+          "vaktija_abs_dlat_within1_pct_v1": 98.26
+        },
+        {
+          "city": "BA:Trebinje",
+          "lat": 42.71197,
+          "orig_split": "holdout",
+          "signed_within1_pct": 29.5,
+          "signed_max_abs_min": 10,
+          "vaktija_abs_dlat_within1_pct_v1": 95.66
+        },
+        {
+          "city": "RS:Novi Pazar",
+          "lat": 43.13667,
+          "orig_split": "holdout",
+          "signed_within1_pct": 35.98,
+          "signed_max_abs_min": 8,
+          "vaktija_abs_dlat_within1_pct_v1": 90.64
+        }
+      ],
+      "policy": "corrected"
+    }
+  ],
+  "validation": {
+    "reference": "_regression/authorities/takvim-izbih/takvim-izbih_reference.jsonl",
+    "gates": {
+      "north_calibration": {
+        "exact_pct": 48.0,
+        "within_1min_pct": 94.5,
+        "max_abs_min": 3
+      },
+      "north_holdout": {
+        "exact_pct": 53.0,
+        "within_1min_pct": 96.5,
+        "max_abs_min": 3
+      },
+      "north_fresh_holdout": {
+        "exact_pct": 45.0,
+        "within_1min_pct": 93.5,
+        "max_abs_min": 3
+      },
+      "north_all_12": {
+        "exact_pct": 49.0,
+        "within_1min_pct": 94.5,
+        "max_abs_min": 3
+      }
+    },
+    "reported_only": [
+      "south_reported_only"
+    ]
+  }
+}

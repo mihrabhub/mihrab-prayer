@@ -84,12 +84,12 @@ class MihrabPrayer {
   Map<String, dynamic> day({
     required Map<String, dynamic> location,
     required String date,
-    Map<String, dynamic>? config,
+    Map<String, dynamic>? rules,
   }) =>
       _call(_day, {
         'location': location,
         'date': date,
-        if (config != null) 'config': config
+        if (rules != null) 'rules': rules
       }) as Map<String, dynamic>;
 
   /// Calculates prayer times for every day in [year]-[month] at [location].
@@ -97,25 +97,25 @@ class MihrabPrayer {
     required Map<String, dynamic> location,
     required int year,
     required int month,
-    Map<String, dynamic>? config,
+    Map<String, dynamic>? rules,
   }) =>
       _call(_month, {
         'location': location,
         'year': year,
         'month': month,
-        if (config != null) 'config': config
+        if (rules != null) 'rules': rules
       }) as List<dynamic>;
 
   /// Calculates prayer times for every day in [year] at [location].
   List<dynamic> year({
     required Map<String, dynamic> location,
     required int year,
-    Map<String, dynamic>? config,
+    Map<String, dynamic>? rules,
   }) =>
       _call(_year, {
         'location': location,
         'year': year,
-        if (config != null) 'config': config
+        if (rules != null) 'rules': rules
       }) as List<dynamic>;
 
   /// Calculates prayer times for all dates from [start] to [end] (inclusive, `YYYY-MM-DD`).
@@ -123,25 +123,25 @@ class MihrabPrayer {
     required Map<String, dynamic> location,
     required String start,
     required String end,
-    Map<String, dynamic>? config,
+    Map<String, dynamic>? rules,
   }) =>
       _call(_range, {
         'location': location,
         'start': start,
         'end': end,
-        if (config != null) 'config': config
+        if (rules != null) 'rules': rules
       }) as List<dynamic>;
 
   /// Calculates prayer times for multiple [locations] in parallel on a single [date].
   List<dynamic> batchDay({
     required List<Map<String, dynamic>> locations,
     required String date,
-    Map<String, dynamic>? config,
+    Map<String, dynamic>? rules,
   }) =>
       _call(_batchDay, {
         'locations': locations,
         'date': date,
-        if (config != null) 'config': config
+        if (rules != null) 'rules': rules
       }) as List<dynamic>;
 
   /// Computes the Qibla bearing (degrees clockwise from North) and distance (km) to Makkah.

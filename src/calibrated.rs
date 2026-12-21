@@ -3,8 +3,8 @@
 // was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Native port of calibrated-engine.cjs. Pure astronomy and bundled, public app calibration rules.
-use chrono::{Datelike, NaiveDate, TimeZone, Utc};
-use chrono_tz::Tz;
+use chrono::{Datelike, NaiveDate};
+use crate::tz::Zone;
 use serde_json::{json, Value};
 use std::sync::OnceLock;
 const RAD: f64 = std::f64::consts::PI / 180.;
@@ -270,17 +270,20 @@ fn rounding(v: f64, mode: &str, p: &str) -> f64 {
         _ => v.floor(),
     }
 }
-fn midnight(date: NaiveDate, zone: Tz) -> Result<f64, String> {
+fn midnight(date: NaiveDate, zone: &Zone) -> Result<f64, String> {
     // Match Intl's noon-probe offset, including dates on a DST transition.
-    let probe = Utc.from_utc_datetime(&date.and_hms_opt(12, 0, 0).unwrap());
-    let local = probe.with_timezone(&zone).naive_local();
-    let offset = (local - probe.naive_utc()).num_milliseconds();
+    let offset = zone.offset_secs_at_utc_noon(date) * 1000;
     Ok((date
         .and_hms_opt(0, 0, 0)
         .unwrap()
         .and_utc()
         .timestamp_millis()
         - offset) as f64)
+}
+/// The local calendar date at noon UTC of `date`.
+fn local_date_at_utc_noon(date: NaiveDate, tz: &Zone) -> NaiveDate {
+    let local = date.and_hms_opt(12, 0, 0).unwrap() + chrono::Duration::seconds(tz.offset_secs_at_utc_noon(date));
+    local.date()
 }
 pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
     let cc = text(input, "countryCode", "").trim().to_uppercase();
@@ -303,15 +306,9 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
     } else {
         base_zone
     };
-    let tz: Tz = zone
-        .parse()
-        .map_err(|_| format!("Unknown time zone: {zone}"))?;
-    let mid = midnight(date, tz)?;
-    let local_date = Utc
-        .from_utc_datetime(&date.and_hms_opt(12, 0, 0).unwrap())
-        .with_timezone(&tz)
-        .date_naive()
-        .to_string();
+    let tz = Zone::parse(zone).ok_or_else(|| format!("Unknown time zone: {zone}"))?;
+    let mid = midnight(date, &tz)?;
+    let local_date = local_date_at_utc_noon(date, &tz).to_string();
     let ramadan = if let Some(r) = input["ramadan"].as_bool() {
         r
     } else {
@@ -644,9 +641,9 @@ pub(crate) struct PreparedCalibrated {
     cc: String,
     is_ma: bool,
     ma_cutoff: NaiveDate,
-    tz_base: Tz,
+    tz_base: Zone,
     tz_base_name: String,
-    tz_ma_fixed: Option<(Tz, String)>,
+    tz_ma_fixed: Option<(Zone, String)>,
     obs: (f64, f64),
     east: (f64, f64),
     same_obs_east: bool,
@@ -677,7 +674,7 @@ impl PreparedCalibrated {
     pub(crate) fn new(
         loc: &crate::types::Location,
         cc: &str,
-        config: &crate::types::CalculationConfig,
+        config: &crate::types::Rules,
     ) -> Result<Self, crate::error::PrayerError> {
         let country = &rules()[cc];
         if country.is_null() {
@@ -694,15 +691,13 @@ impl PreparedCalibrated {
         } else {
             loc.time_zone.as_str()
         };
-        let tz_base: Tz = base_zone
-            .parse()
-            .map_err(|_| crate::error::PrayerError::InvalidTimeZone(base_zone.to_owned()))?;
+        let tz_base = Zone::parse(base_zone)
+            .ok_or_else(|| crate::error::PrayerError::InvalidTimeZone(base_zone.to_owned()))?;
         let is_ma = cc == "MA";
         let tz_ma_fixed = if is_ma {
             let z = text(country, "fixedTimeZone", "Etc/UTC");
-            let parsed: Tz = z
-                .parse()
-                .map_err(|_| crate::error::PrayerError::InvalidTimeZone(z.to_owned()))?;
+            let parsed = Zone::parse(z)
+                .ok_or_else(|| crate::error::PrayerError::InvalidTimeZone(z.to_owned()))?;
             Some((parsed, z.to_owned()))
         } else {
             None
@@ -815,24 +810,31 @@ impl PreparedCalibrated {
         })
     }
 
+    /// The zone whose clock the day's times are shown in.
+    pub(crate) fn zone_for(&self, date: NaiveDate) -> &Zone {
+        if self.is_ma && date >= self.ma_cutoff {
+            &self.tz_ma_fixed.as_ref().unwrap().0
+        } else {
+            &self.tz_base
+        }
+    }
+
     pub(crate) fn day(&self, date: NaiveDate) -> Result<crate::types::PrayerDay, crate::error::PrayerError> {
         let (tz, tz_name) = if self.is_ma && date >= self.ma_cutoff {
             let (t, n) = self.tz_ma_fixed.as_ref().unwrap();
-            (*t, n.as_str())
+            (t, n.as_str())
         } else {
-            (self.tz_base, self.tz_base_name.as_str())
+            (&self.tz_base, self.tz_base_name.as_str())
         };
 
-        let probe = Utc.from_utc_datetime(&date.and_hms_opt(12, 0, 0).unwrap());
-        let local_dt = probe.with_timezone(&tz);
-        let offset_ms = (local_dt.naive_local() - probe.naive_utc()).num_milliseconds();
+        let offset_ms = tz.offset_secs_at_utc_noon(date) * 1000;
         let utc_mid_i64 = date
             .and_hms_opt(0, 0, 0)
             .unwrap()
             .and_utc()
             .timestamp_millis();
         let mid = (utc_mid_i64 - offset_ms) as f64;
-        let ramadan = super::ramadan::is_ramadan_date(local_dt.date_naive()).ok_or_else(|| {
+        let ramadan = super::ramadan::is_ramadan_date(local_date_at_utc_noon(date, tz)).ok_or_else(|| {
             crate::error::PrayerError::Internal(
                 "Ramadan date outside supported calendar 1900..2100; supply ramadan explicitly"
                     .into(),

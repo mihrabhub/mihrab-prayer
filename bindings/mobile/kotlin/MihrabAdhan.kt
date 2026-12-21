@@ -122,7 +122,7 @@ object MihrabAdhan {
         val cfgKey = "$mode|${params.method}|${params.fajrAngle}|${params.ishaAngle}|${params.ishaInterval}|${params.madhab}|${params.highLatitudeRule}|${params.adjustments}|${params.methodAdjustments}"
         val engine = engineCache.computeIfAbsent(cfgKey) {
             MobilePrayerEngine(
-                MobileCalculationConfig(
+                MobileRules(
                     mode = mode,
                     preset = if (useCal) null else params.method.preset,
                     fajrAngle = params.fajrAngle,
@@ -138,7 +138,8 @@ object MihrabAdhan {
                     dhuhrOffsetMin = (params.adjustments.dhuhr + params.methodAdjustments.dhuhr).toDouble(),
                     asrOffsetMin = (params.adjustments.asr + params.methodAdjustments.asr).toDouble(),
                     maghribOffsetMin = (params.adjustments.maghrib + params.methodAdjustments.maghrib).toDouble(),
-                    ishaOffsetMin = (params.adjustments.isha + params.methodAdjustments.isha).toDouble()
+                    ishaOffsetMin = (params.adjustments.isha + params.methodAdjustments.isha).toDouble(),
+                    authorities = null
                 )
             )
         }

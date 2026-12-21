@@ -188,7 +188,8 @@ public enum MihrabAdhan {
         if let cached = engineCache[cfgKey] {
             engine = cached
         } else {
-            let created = MobilePrayerEngine(config: MobileCalculationConfig(
+            let created: MobilePrayerEngine
+            do { created = try MobilePrayerEngine(rules: MobileRules(
                 mode: mode,
                 preset: useCal ? nil : params.method.preset,
                 fajrAngle: params.fajrAngle,
@@ -204,8 +205,9 @@ public enum MihrabAdhan {
                 dhuhrOffsetMin: Double(params.adjustments.dhuhr + params.methodAdjustments.dhuhr),
                 asrOffsetMin: Double(params.adjustments.asr + params.methodAdjustments.asr),
                 maghribOffsetMin: Double(params.adjustments.maghrib + params.methodAdjustments.maghrib),
-                ishaOffsetMin: Double(params.adjustments.isha + params.methodAdjustments.isha)
-            ))
+                ishaOffsetMin: Double(params.adjustments.isha + params.methodAdjustments.isha),
+                authorities: nil
+            )) } catch { lock.unlock(); throw error }
             engineCache[cfgKey] = created
             engine = created
         }

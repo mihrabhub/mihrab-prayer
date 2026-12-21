@@ -9,10 +9,11 @@
 
 use chrono::NaiveDate;
 use ::mihrab_prayer::{
+    authority, AuthorityPolicy,
     calibrated_countries as core_countries, is_calibrated_country as core_is_calibrated,
-    qibla as core_qibla, solar_position as core_solar, AsrMadhhab, CalculationConfig,
-    CalculationMode, HighLatitudeRule, Location, MethodPreset, PrayerDay, PrayerEngine,
-    PrayerInstant, PreparedLocation, RoundingMode,
+    qibla as core_qibla, solar_position as core_solar, AsrMadhhab, CalculationMode, CalculationSource,
+    HighLatitudeRule, HorizonConfig, Location, MethodPreset, MidnightRule, PrayerDay, PrayerEngine,
+    PrayerInstant, PrayerOffsets, PreparedLocation, RoundingMode, Rules, Shafaq, TwilightModel,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -26,10 +27,13 @@ fn parse_location(json_str: &str) -> PyResult<Location> {
     serde_json::from_str(json_str).map_err(py_err)
 }
 
-fn parse_config(config_json: Option<&str>) -> PyResult<CalculationConfig> {
-    match config_json {
-        Some(s) if !s.trim().is_empty() => serde_json::from_str(s).map_err(py_err),
-        _ => Ok(CalculationConfig::default()),
+fn parse_rules(rules_json: Option<&str>) -> PyResult<Rules> {
+    match rules_json {
+        Some(s) if !s.trim().is_empty() => {
+            let v: serde_json::Value = serde_json::from_str(s).map_err(py_err)?;
+            Rules::from_json(&v).map_err(py_err)
+        }
+        _ => Ok(Rules::default()),
     }
 }
 
@@ -43,23 +47,74 @@ fn make_date(year: i32, month: u32, day: u32) -> PyResult<NaiveDate> {
 }
 
 fn parse_preset(name: &str) -> PyResult<MethodPreset> {
-    match name.trim().to_ascii_lowercase().replace('-', "_").as_str() {
-        "mwl" | "muslim_world_league" => Ok(MethodPreset::Mwl),
-        "isna" => Ok(MethodPreset::Isna),
-        "egypt" => Ok(MethodPreset::Egypt),
-        "umm_al_qura" | "ummalqura" => Ok(MethodPreset::UmmAlQura),
-        "karachi" => Ok(MethodPreset::Karachi),
-        "dubai" => Ok(MethodPreset::Dubai),
-        "qatar" => Ok(MethodPreset::Qatar),
-        "kuwait" => Ok(MethodPreset::Kuwait),
-        "singapore" | "muis" => Ok(MethodPreset::Singapore),
-        "turkey" | "turkey_diyanet" | "diyanet" => Ok(MethodPreset::TurkeyDiyanet),
-        "moonsighting" | "moonsighting_committee" => Ok(MethodPreset::MoonsightingCommittee),
-        "gulf" => Ok(MethodPreset::Gulf),
-        "france" | "uoif" => Ok(MethodPreset::France),
-        "russia" => Ok(MethodPreset::Russia),
-        _ => Err(PyValueError::new_err(format!("Unknown preset: {name}"))),
-    }
+    MethodPreset::parse(name).map_err(py_err)
+}
+
+fn key(s: &str) -> String {
+    s.trim().to_ascii_lowercase().replace('-', "_")
+}
+
+fn parse_mode(v: &str) -> PyResult<CalculationMode> {
+    Ok(match key(v).as_str() {
+        "auto" => CalculationMode::Auto,
+        "calibrated" | "calibrated_only" => CalculationMode::CalibratedOnly,
+        "astronomical" | "astronomical_only" => CalculationMode::AstronomicalOnly,
+        other => return Err(PyValueError::new_err(format!("Unknown mode: {other}"))),
+    })
+}
+
+fn parse_madhhab(v: &str) -> PyResult<AsrMadhhab> {
+    Ok(match key(v).as_str() {
+        "shafii" | "shafi" | "standard" => AsrMadhhab::Shafii,
+        "hanafi" => AsrMadhhab::Hanafi,
+        other => return Err(PyValueError::new_err(format!("Unknown asr_madhhab: {other}"))),
+    })
+}
+
+fn parse_high_latitude(v: &str) -> PyResult<HighLatitudeRule> {
+    Ok(match key(v).as_str() {
+        "none" => HighLatitudeRule::None,
+        "middle_of_the_night" | "middle" => HighLatitudeRule::MiddleOfTheNight,
+        "one_seventh" | "one_seventh_of_the_night" => HighLatitudeRule::OneSeventhOfTheNight,
+        "angle_based" => HighLatitudeRule::AngleBased,
+        "nearest_latitude" => HighLatitudeRule::NearestLatitude,
+        other => return Err(PyValueError::new_err(format!("Unknown high_latitude: {other}"))),
+    })
+}
+
+fn parse_rounding(v: &str) -> PyResult<RoundingMode> {
+    Ok(match key(v).as_str() {
+        "none" => RoundingMode::None,
+        "floor" => RoundingMode::Floor,
+        "nearest" => RoundingMode::Nearest,
+        "ceil" => RoundingMode::Ceil,
+        other => return Err(PyValueError::new_err(format!("Unknown rounding: {other}"))),
+    })
+}
+
+fn parse_twilight(v: &str) -> PyResult<TwilightModel> {
+    Ok(match key(v).as_str() {
+        "angles" => TwilightModel::Angles,
+        "moonsighting" | "moonsighting_committee" => TwilightModel::MoonsightingCommittee,
+        other => return Err(PyValueError::new_err(format!("Unknown twilight: {other}"))),
+    })
+}
+
+fn parse_shafaq(v: &str) -> PyResult<Shafaq> {
+    Ok(match key(v).as_str() {
+        "general" => Shafaq::General,
+        "ahmer" => Shafaq::Ahmer,
+        "abyad" => Shafaq::Abyad,
+        other => return Err(PyValueError::new_err(format!("Unknown shafaq: {other}"))),
+    })
+}
+
+fn parse_midnight(v: &str) -> PyResult<MidnightRule> {
+    Ok(match key(v).as_str() {
+        "maghrib_to_fajr" => MidnightRule::MaghribToFajr,
+        "maghrib_to_sunrise" => MidnightRule::MaghribToSunrise,
+        other => return Err(PyValueError::new_err(format!("Unknown midnight_rule: {other}"))),
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -140,39 +195,44 @@ impl PyLocation {
     }
 }
 
-#[pyclass(name = "CalculationConfig")]
+/// The rules that decide how a place is computed. Create them with the constructor (or `Rules.preset`,
+/// `Rules.calibrated`, `Rules.authority`, `Rules.from_json`); change them with the `with_*` methods,
+/// which return a new `Rules`.
+#[pyclass(name = "Rules")]
 #[derive(Clone)]
-struct PyCalculationConfig {
-    inner: CalculationConfig,
+struct PyRules {
+    inner: Rules,
+}
+
+fn offsets(fajr: f64, sunrise: f64, dhuhr: f64, asr: f64, maghrib: f64, isha: f64) -> PrayerOffsets {
+    PrayerOffsets::zero().fajr(fajr).sunrise(sunrise).dhuhr(dhuhr).asr(asr).maghrib(maghrib).isha(isha)
 }
 
 #[pymethods]
-impl PyCalculationConfig {
+impl PyRules {
     #[new]
-    #[pyo3(signature = (mode="auto", preset=None, fajr_angle=None, isha_angle=None, isha_interval_min=None, asr_madhhab="shafii", high_latitude="none", rounding="nearest", imsak_minutes=None, include_sunnah=false))]
+    #[pyo3(signature = (mode=None, preset=None, fajr_angle=None, isha_angle=None, isha_interval_min=None, asr_madhhab=None, high_latitude=None, rounding=None, imsak_minutes=None, include_sunnah=None, authorities=None))]
     #[allow(clippy::too_many_arguments)]
     fn new(
-        mode: &str,
+        mode: Option<&str>,
         preset: Option<&str>,
         fajr_angle: Option<f64>,
         isha_angle: Option<f64>,
         isha_interval_min: Option<f64>,
-        asr_madhhab: &str,
-        high_latitude: &str,
-        rounding: &str,
+        asr_madhhab: Option<&str>,
+        high_latitude: Option<&str>,
+        rounding: Option<&str>,
         imsak_minutes: Option<f64>,
-        include_sunnah: bool,
+        include_sunnah: Option<bool>,
+        authorities: Option<&str>,
     ) -> PyResult<Self> {
         let mut cfg = match preset {
-            Some(p) => CalculationConfig::preset(parse_preset(p)?),
-            None => CalculationConfig::default(),
+            Some(p) => Rules::preset(parse_preset(p)?),
+            None => Rules::default(),
         };
-        cfg.mode = match mode.trim().to_ascii_lowercase().as_str() {
-            "auto" => CalculationMode::Auto,
-            "calibrated" | "calibrated_only" => CalculationMode::CalibratedOnly,
-            "astronomical" | "astronomical_only" => CalculationMode::AstronomicalOnly,
-            other => return Err(PyValueError::new_err(format!("Unknown mode: {other}"))),
-        };
+        // Unset arguments keep the base's value: `Rules()` equals the engine's default rules, and
+        // `Rules(preset="isna")` keeps the preset's own settings.
+        cfg.mode = parse_mode(mode.unwrap_or("auto"))?;
         if let Some(a) = fajr_angle {
             cfg.fajr_angle = a;
         }
@@ -182,50 +242,158 @@ impl PyCalculationConfig {
         if let Some(m) = isha_interval_min {
             cfg.isha_interval_min = Some(m);
         }
-        cfg.asr_madhhab = match asr_madhhab.trim().to_ascii_lowercase().as_str() {
-            "shafii" | "shafi" | "standard" => AsrMadhhab::Shafii,
-            "hanafi" => AsrMadhhab::Hanafi,
-            other => return Err(PyValueError::new_err(format!("Unknown asr_madhhab: {other}"))),
-        };
-        cfg.high_latitude = match high_latitude.trim().to_ascii_lowercase().as_str() {
-            "none" => HighLatitudeRule::None,
-            "middle_of_the_night" | "middle" => HighLatitudeRule::MiddleOfTheNight,
-            "one_seventh" | "one_seventh_of_the_night" => HighLatitudeRule::OneSeventhOfTheNight,
-            "angle_based" => HighLatitudeRule::AngleBased,
-            "nearest_latitude" => HighLatitudeRule::NearestLatitude,
-            other => return Err(PyValueError::new_err(format!("Unknown high_latitude: {other}"))),
-        };
-        cfg.rounding = match rounding.trim().to_ascii_lowercase().as_str() {
-            "none" => RoundingMode::None,
-            "floor" => RoundingMode::Floor,
-            "nearest" => RoundingMode::Nearest,
-            "ceil" => RoundingMode::Ceil,
-            other => return Err(PyValueError::new_err(format!("Unknown rounding: {other}"))),
-        };
-        cfg.imsak_minutes = imsak_minutes;
-        cfg.include_sunnah = include_sunnah;
+        if let Some(v) = asr_madhhab {
+            cfg.asr_madhhab = parse_madhhab(v)?;
+        }
+        if let Some(v) = high_latitude {
+            cfg.high_latitude = parse_high_latitude(v)?;
+        }
+        if let Some(v) = rounding {
+            cfg.rounding = parse_rounding(v)?;
+        }
+        if imsak_minutes.is_some() {
+            cfg.imsak_minutes = imsak_minutes;
+        }
+        if let Some(v) = include_sunnah {
+            cfg.include_sunnah = v;
+        }
+        cfg.authorities = parse_authority_policy(authorities)?;
         Ok(Self { inner: cfg })
     }
 
     #[staticmethod]
     fn calibrated() -> Self {
-        Self {
-            inner: CalculationConfig::calibrated(),
-        }
+        Self { inner: Rules::calibrated() }
     }
 
     #[staticmethod]
     fn preset(name: &str) -> PyResult<Self> {
-        Ok(Self {
-            inner: CalculationConfig::preset(parse_preset(name)?),
-        })
+        Ok(Self { inner: Rules::preset(parse_preset(name)?) })
     }
 
+    /// Default rules computed by one authority model (e.g. `"diyanet"`, `"dum-rt"`).
     #[staticmethod]
-    fn from_json(config_json: &str) -> PyResult<Self> {
-        Ok(Self {
-            inner: serde_json::from_str(config_json).map_err(py_err)?,
-        })
+    fn authority(id: &str) -> PyResult<Self> {
+        let r = Rules::authority(id);
+        AuthorityPolicy::parse(r.authorities.as_str()).map_err(py_err)?;
+        Ok(Self { inner: r })
+    }
+
+    /// Rules from JSON: any field, missing ones from the defaults; an optional `"preset"` is the base.
+    #[staticmethod]
+    fn from_json(rules_json: &str) -> PyResult<Self> {
+        Ok(Self { inner: parse_rules(Some(rules_json))? })
+    }
+
+    /// Serialize these rules to JSON; round-trips through `from_json`.
+    fn to_json(&self) -> PyResult<String> {
+        serde_json::to_string(&self.inner).map_err(py_err)
+    }
+
+    /// `"off"`, `"auto"` or an authority id.
+    #[getter]
+    fn authorities(&self) -> &str {
+        self.inner.authorities.as_str()
+    }
+
+    #[pyo3(signature = (policy=None))]
+    fn with_authorities(&self, policy: Option<&str>) -> PyResult<Self> {
+        Ok(Self { inner: self.inner.clone().with_authorities(parse_authority_policy(policy)?) })
+    }
+    fn with_mode(&self, mode: &str) -> PyResult<Self> {
+        Ok(Self { inner: self.inner.clone().with_mode(parse_mode(mode)?) })
+    }
+    fn with_fajr_angle(&self, deg: f64) -> Self {
+        Self { inner: self.inner.clone().with_fajr_angle(deg) }
+    }
+    fn with_isha_angle(&self, deg: f64) -> Self {
+        Self { inner: self.inner.clone().with_isha_angle(deg) }
+    }
+    fn with_isha_interval(&self, minutes: f64) -> Self {
+        Self { inner: self.inner.clone().with_isha_interval(minutes) }
+    }
+    fn with_ramadan_isha_interval(&self, minutes: f64) -> Self {
+        Self { inner: self.inner.clone().with_ramadan_isha_interval(minutes) }
+    }
+    fn with_asr_madhhab(&self, madhhab: &str) -> PyResult<Self> {
+        Ok(Self { inner: self.inner.clone().with_asr_madhhab(parse_madhhab(madhhab)?) })
+    }
+    fn with_high_latitude(&self, rule: &str) -> PyResult<Self> {
+        Ok(Self { inner: self.inner.clone().with_high_latitude(parse_high_latitude(rule)?) })
+    }
+    fn with_rounding(&self, mode: &str) -> PyResult<Self> {
+        Ok(Self { inner: self.inner.clone().with_rounding(parse_rounding(mode)?) })
+    }
+    /// Unrounded output (times keep their seconds).
+    fn accurate(&self) -> Self {
+        Self { inner: self.inner.clone().accurate() }
+    }
+    /// User fine-tuning minutes per prayer.
+    #[pyo3(signature = (fajr=0.0, sunrise=0.0, dhuhr=0.0, asr=0.0, maghrib=0.0, isha=0.0))]
+    fn with_offsets(&self, fajr: f64, sunrise: f64, dhuhr: f64, asr: f64, maghrib: f64, isha: f64) -> Self {
+        Self { inner: self.inner.clone().with_offsets(offsets(fajr, sunrise, dhuhr, asr, maghrib, isha)) }
+    }
+    /// Precaution (ihtiyat) minutes per prayer, applied before the user offsets.
+    #[pyo3(signature = (fajr=0.0, sunrise=0.0, dhuhr=0.0, asr=0.0, maghrib=0.0, isha=0.0))]
+    fn with_precaution(&self, fajr: f64, sunrise: f64, dhuhr: f64, asr: f64, maghrib: f64, isha: f64) -> Self {
+        Self { inner: self.inner.clone().with_precaution(offsets(fajr, sunrise, dhuhr, asr, maghrib, isha)) }
+    }
+    /// Horizon dip and elevation settings.
+    #[pyo3(signature = (sunrise_dip_deg=None, sunset_dip_deg=None, use_elevation=None, apply_elevation_to_twilight=None, elevation_coeff=None))]
+    fn with_horizon(
+        &self,
+        sunrise_dip_deg: Option<f64>,
+        sunset_dip_deg: Option<f64>,
+        use_elevation: Option<bool>,
+        apply_elevation_to_twilight: Option<bool>,
+        elevation_coeff: Option<f64>,
+    ) -> Self {
+        let mut h: HorizonConfig = self.inner.horizon;
+        if sunrise_dip_deg.is_some() || sunset_dip_deg.is_some() {
+            h = h.with_horizon_dip(
+                sunrise_dip_deg.unwrap_or(h.sunrise_dip_deg),
+                sunset_dip_deg.unwrap_or(h.sunset_dip_deg),
+            );
+        }
+        if let Some(v) = use_elevation {
+            h = h.with_elevation_enabled(v);
+        }
+        if let Some(v) = apply_elevation_to_twilight {
+            h = h.with_elevation_on_twilight(v);
+        }
+        if let Some(v) = elevation_coeff {
+            h = h.with_elevation_coeff(v);
+        }
+        Self { inner: self.inner.clone().with_horizon(h) }
+    }
+    fn with_elevation_enabled(&self, enabled: bool) -> Self {
+        Self { inner: self.inner.clone().with_elevation_enabled(enabled) }
+    }
+    #[pyo3(signature = (model, shafaq=None))]
+    fn with_twilight(&self, model: &str, shafaq: Option<&str>) -> PyResult<Self> {
+        let mut r = self.inner.clone().with_twilight(parse_twilight(model)?);
+        if let Some(s) = shafaq {
+            r = r.with_shafaq(parse_shafaq(s)?);
+        }
+        Ok(Self { inner: r })
+    }
+    fn with_midnight_rule(&self, rule: &str) -> PyResult<Self> {
+        Ok(Self { inner: self.inner.clone().with_midnight_rule(parse_midnight(rule)?) })
+    }
+    #[pyo3(signature = (minutes_before_fajr=None))]
+    fn with_imsak(&self, minutes_before_fajr: Option<f64>) -> Self {
+        Self { inner: self.inner.clone().with_imsak(minutes_before_fajr) }
+    }
+    fn with_sunnah_times(&self, enabled: bool) -> Self {
+        Self { inner: self.inner.clone().with_sunnah_times(enabled) }
+    }
+
+    fn __eq__(&self, other: &Self) -> bool {
+        self.inner == other.inner
+    }
+
+    fn __repr__(&self) -> String {
+        format!("Rules({})", serde_json::to_string(&self.inner).unwrap_or_default())
     }
 }
 
@@ -319,6 +487,23 @@ impl PyPrayerDay {
     fn isha(&self) -> PyPrayerInstant {
         self.inner.isha.clone().into()
     }
+    /// `"calibrated"`, `"astronomical"` or `"authority"`.
+    #[getter]
+    fn source(&self) -> &'static str {
+        match &self.inner.source {
+            CalculationSource::Calibrated { .. } => "calibrated",
+            CalculationSource::Authority { .. } => "authority",
+            _ => "astronomical",
+        }
+    }
+    /// The authority that computed this day (e.g. `"dum-rt"`), or `None`.
+    #[getter]
+    fn authority(&self) -> Option<&str> {
+        match &self.inner.source {
+            CalculationSource::Authority { id } => Some(id),
+            _ => None,
+        }
+    }
     #[getter]
     fn imsak(&self) -> Option<PyPrayerInstant> {
         self.inner.imsak.clone().map(Into::into)
@@ -359,6 +544,12 @@ struct PyPreparedLocation {
 
 #[pymethods]
 impl PyPreparedLocation {
+    /// The rules this place was prepared with.
+    #[getter]
+    fn rules(&self) -> PyRules {
+        PyRules { inner: self.inner.rules().clone() }
+    }
+
     fn day(&self, year: i32, month: u32, day: u32) -> PyResult<PyPrayerDay> {
         let d = make_date(year, month, day)?;
         self.inner.day(d).map(Into::into).map_err(py_err)
@@ -392,6 +583,23 @@ impl PyPreparedLocation {
     }
 }
 
+fn parse_authority_policy(v: Option<&str>) -> PyResult<AuthorityPolicy> {
+    AuthorityPolicy::parse(v.unwrap_or("off")).map_err(py_err)
+}
+
+/// Ids of the registered official authorities (e.g. `"diyanet"`, `"dum-rt"`, `"takvim-izbih"`).
+#[pyfunction]
+fn authority_ids() -> Vec<&'static str> {
+    authority::ids()
+}
+
+/// The official authority `authorities="auto"` would use at a place, or `None`.
+#[pyfunction]
+#[pyo3(signature = (country_code, latitude, longitude))]
+fn default_authority(country_code: &str, latitude: f64, longitude: f64) -> Option<&'static str> {
+    authority::default_for_location(country_code, latitude, longitude)
+}
+
 #[pyclass(name = "PrayerEngine")]
 struct PyPrayerEngine {
     inner: PrayerEngine,
@@ -400,11 +608,31 @@ struct PyPrayerEngine {
 #[pymethods]
 impl PyPrayerEngine {
     #[new]
-    #[pyo3(signature = (config=None))]
-    fn new(config: Option<PyCalculationConfig>) -> Self {
-        Self {
-            inner: PrayerEngine::new(config.map(|c| c.inner).unwrap_or_default()),
-        }
+    #[pyo3(signature = (rules=None))]
+    fn new(rules: Option<PyRules>) -> Self {
+        Self { inner: PrayerEngine::new(rules.map(|r| r.inner).unwrap_or_default()) }
+    }
+
+    /// The engine's current default rules.
+    #[getter]
+    fn rules(&self) -> PyRules {
+        PyRules { inner: (*self.inner.rules()).clone() }
+    }
+
+    /// Replaces the default rules (safe while other threads compute). Places prepared before keep theirs.
+    fn set_rules(&self, rules: PyRules) {
+        self.inner.set_rules(rules.inner);
+    }
+
+    /// Whether `prepared` was prepared with rules equal to the current default rules.
+    fn is_current(&self, prepared: &PyPreparedLocation) -> bool {
+        self.inner.is_current(&prepared.inner)
+    }
+
+    /// Like `prepare`, with `rules` for this place instead of the defaults.
+    fn prepare_with(&self, location: &PyLocation, rules: &PyRules) -> PyResult<PyPreparedLocation> {
+        let prepared = self.inner.prepare_with(&location.inner, &rules.inner).map_err(py_err)?;
+        Ok(PyPreparedLocation { inner: prepared })
     }
 
     #[staticmethod]
@@ -553,32 +781,83 @@ impl PyPrayerEngine {
             })
             .collect()
     }
+
+    /// Like `batch_day`, each item a `Location` (default rules) or `(Location, Rules | None)`.
+    fn batch_day_with(&self, py: Python<'_>, items: &Bound<'_, pyo3::types::PyList>, year: i32, month: u32, day: u32) -> PyResult<Vec<PyPrayerDay>> {
+        let d = make_date(year, month, day)?;
+        let owned = places(items)?;
+        let results = py.allow_threads(|| self.inner.batch_day_with(&refs(&owned), d));
+        results.into_iter().map(|r| r.result.map(Into::into).map_err(py_err)).collect()
+    }
+
+    /// Like `batch_month`, each item a `Location` or `(Location, Rules | None)`.
+    fn batch_month_with(&self, py: Python<'_>, items: &Bound<'_, pyo3::types::PyList>, year: i32, month: u32) -> PyResult<Vec<Vec<PyPrayerDay>>> {
+        let owned = places(items)?;
+        let results = py.allow_threads(|| self.inner.batch_month_with(&refs(&owned), year, month));
+        results.into_iter().map(|r| r.result.map(|d| d.into_iter().map(Into::into).collect()).map_err(py_err)).collect()
+    }
+
+    /// Like `batch_year`, each item a `Location` or `(Location, Rules | None)`.
+    fn batch_year_with(&self, py: Python<'_>, items: &Bound<'_, pyo3::types::PyList>, year: i32) -> PyResult<Vec<Vec<PyPrayerDay>>> {
+        let owned = places(items)?;
+        let results = py.allow_threads(|| self.inner.batch_year_with(&refs(&owned), year));
+        results.into_iter().map(|r| r.result.map(|d| d.into_iter().map(Into::into).collect()).map_err(py_err)).collect()
+    }
+
+    /// Like `batch_range`, each item a `Location` or `(Location, Rules | None)`.
+    fn batch_range_with(&self, py: Python<'_>, items: &Bound<'_, pyo3::types::PyList>, start: &str, end: &str) -> PyResult<Vec<Vec<PyPrayerDay>>> {
+        let (s, e) = (parse_date(start)?, parse_date(end)?);
+        let owned = places(items)?;
+        let results = py.allow_threads(|| self.inner.batch_range_with(&refs(&owned), s, e));
+        results.into_iter().map(|r| r.result.map(|d| d.into_iter().map(Into::into).collect()).map_err(py_err)).collect()
+    }
 }
+
+/// A batch item: a `Location`, or a `(Location, Rules | None)` pair.
+fn places(items: &Bound<'_, pyo3::types::PyList>) -> PyResult<Vec<(Location, Option<Rules>)>> {
+    items
+        .iter()
+        .map(|it| {
+            if let Ok(l) = it.extract::<PyRef<'_, PyLocation>>() {
+                return Ok((l.inner.clone(), None));
+            }
+            let (l, r): (PyRef<'_, PyLocation>, Option<PyRules>) = it.extract().map_err(|_| {
+                PyValueError::new_err("batch items must be Location or (Location, Rules | None)")
+            })?;
+            Ok((l.inner.clone(), r.map(|r| r.inner)))
+        })
+        .collect()
+}
+
+fn refs(v: &[(Location, Option<Rules>)]) -> Vec<(&Location, Option<&Rules>)> {
+    v.iter().map(|(l, r)| (l, r.as_ref())).collect()
+}
+
 
 // ---------------------------------------------------------------------------
 // Legacy JSON functions (kept 100% compatible + batch_month / batch_year / batch_range)
 // ---------------------------------------------------------------------------
 
 #[pyfunction]
-#[pyo3(signature = (location_json, date, config_json=None))]
-fn calculate_day(location_json: &str, date: &str, config_json: Option<&str>) -> PyResult<String> {
+#[pyo3(signature = (location_json, date, rules_json=None))]
+fn calculate_day(location_json: &str, date: &str, rules_json: Option<&str>) -> PyResult<String> {
     let loc = parse_location(location_json)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     let day = PrayerEngine::new(cfg).day_str(&loc, date).map_err(py_err)?;
     serde_json::to_string(&day).map_err(py_err)
 }
 
 #[pyfunction]
-#[pyo3(signature = (location_json, year, month, config_json=None))]
+#[pyo3(signature = (location_json, year, month, rules_json=None))]
 fn calculate_month(
     py: Python<'_>,
     location_json: &str,
     year: i32,
     month: u32,
-    config_json: Option<&str>,
+    rules_json: Option<&str>,
 ) -> PyResult<String> {
     let loc = parse_location(location_json)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     py.allow_threads(|| {
         let days = PrayerEngine::new(cfg).month(&loc, year, month).map_err(py_err)?;
         serde_json::to_string(&days).map_err(py_err)
@@ -586,15 +865,15 @@ fn calculate_month(
 }
 
 #[pyfunction]
-#[pyo3(signature = (location_json, year, config_json=None))]
+#[pyo3(signature = (location_json, year, rules_json=None))]
 fn calculate_year(
     py: Python<'_>,
     location_json: &str,
     year: i32,
-    config_json: Option<&str>,
+    rules_json: Option<&str>,
 ) -> PyResult<String> {
     let loc = parse_location(location_json)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     py.allow_threads(|| {
         let days = PrayerEngine::new(cfg).year(&loc, year).map_err(py_err)?;
         serde_json::to_string(&days).map_err(py_err)
@@ -602,16 +881,16 @@ fn calculate_year(
 }
 
 #[pyfunction]
-#[pyo3(signature = (location_json, start, end, config_json=None))]
+#[pyo3(signature = (location_json, start, end, rules_json=None))]
 fn calculate_range(
     py: Python<'_>,
     location_json: &str,
     start: &str,
     end: &str,
-    config_json: Option<&str>,
+    rules_json: Option<&str>,
 ) -> PyResult<String> {
     let loc = parse_location(location_json)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     let s = parse_date(start)?;
     let e = parse_date(end)?;
     py.allow_threads(|| {
@@ -621,15 +900,15 @@ fn calculate_range(
 }
 
 #[pyfunction]
-#[pyo3(signature = (locations_json, date, config_json=None))]
+#[pyo3(signature = (locations_json, date, rules_json=None))]
 fn batch_day(
     py: Python<'_>,
     locations_json: &str,
     date: &str,
-    config_json: Option<&str>,
+    rules_json: Option<&str>,
 ) -> PyResult<String> {
     let locs: Vec<Location> = serde_json::from_str(locations_json).map_err(py_err)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     let d = parse_date(date)?;
     py.allow_threads(|| {
         let out: Vec<serde_json::Value> = PrayerEngine::new(cfg)
@@ -647,16 +926,16 @@ fn batch_day(
 }
 
 #[pyfunction]
-#[pyo3(signature = (locations_json, year, month, config_json=None))]
+#[pyo3(signature = (locations_json, year, month, rules_json=None))]
 fn batch_month(
     py: Python<'_>,
     locations_json: &str,
     year: i32,
     month: u32,
-    config_json: Option<&str>,
+    rules_json: Option<&str>,
 ) -> PyResult<String> {
     let locs: Vec<Location> = serde_json::from_str(locations_json).map_err(py_err)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     py.allow_threads(|| {
         let out: Vec<serde_json::Value> = PrayerEngine::new(cfg)
             .batch_month(&locs, year, month)
@@ -673,15 +952,15 @@ fn batch_month(
 }
 
 #[pyfunction]
-#[pyo3(signature = (locations_json, year, config_json=None))]
+#[pyo3(signature = (locations_json, year, rules_json=None))]
 fn batch_year(
     py: Python<'_>,
     locations_json: &str,
     year: i32,
-    config_json: Option<&str>,
+    rules_json: Option<&str>,
 ) -> PyResult<String> {
     let locs: Vec<Location> = serde_json::from_str(locations_json).map_err(py_err)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     py.allow_threads(|| {
         let out: Vec<serde_json::Value> = PrayerEngine::new(cfg)
             .batch_year(&locs, year)
@@ -698,16 +977,16 @@ fn batch_year(
 }
 
 #[pyfunction]
-#[pyo3(signature = (locations_json, start, end, config_json=None))]
+#[pyo3(signature = (locations_json, start, end, rules_json=None))]
 fn batch_range(
     py: Python<'_>,
     locations_json: &str,
     start: &str,
     end: &str,
-    config_json: Option<&str>,
+    rules_json: Option<&str>,
 ) -> PyResult<String> {
     let locs: Vec<Location> = serde_json::from_str(locations_json).map_err(py_err)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     let s = parse_date(start)?;
     let e = parse_date(end)?;
     py.allow_threads(|| {
@@ -726,10 +1005,10 @@ fn batch_range(
 }
 
 #[pyfunction]
-#[pyo3(signature = (location_json, date, config_json=None))]
-fn sunnah_times(location_json: &str, date: &str, config_json: Option<&str>) -> PyResult<String> {
+#[pyo3(signature = (location_json, date, rules_json=None))]
+fn sunnah_times(location_json: &str, date: &str, rules_json: Option<&str>) -> PyResult<String> {
     let loc = parse_location(location_json)?;
-    let cfg = parse_config(config_json)?;
+    let cfg = parse_rules(rules_json)?;
     let s = PrayerEngine::new(cfg)
         .sunnah_times(&loc, parse_date(date)?)
         .map_err(py_err)?;
@@ -770,7 +1049,7 @@ fn rules_version() -> &'static str {
 #[pymodule]
 fn mihrab_prayer(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLocation>()?;
-    m.add_class::<PyCalculationConfig>()?;
+    m.add_class::<PyRules>()?;
     m.add_class::<PyPrayerInstant>()?;
     m.add_class::<PyPrayerDay>()?;
     m.add_class::<PyPreparedLocation>()?;
@@ -788,6 +1067,8 @@ fn mihrab_prayer(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(qibla, m)?)?;
     m.add_function(wrap_pyfunction!(solar_position, m)?)?;
     m.add_function(wrap_pyfunction!(calibrated_countries, m)?)?;
+    m.add_function(wrap_pyfunction!(authority_ids, m)?)?;
+    m.add_function(wrap_pyfunction!(default_authority, m)?)?;
     m.add_function(wrap_pyfunction!(is_calibrated_country, m)?)?;
     m.add_function(wrap_pyfunction!(engine_version, m)?)?;
     m.add_function(wrap_pyfunction!(rules_version, m)?)?;

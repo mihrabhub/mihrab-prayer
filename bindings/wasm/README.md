@@ -23,12 +23,12 @@ npm install mihrab-prayer
 
 ```ts
 import {
-  calculate_day,
-  calculate_month,
-  calculate_year,
-  batch_day,
+  calculateDay,
+  calculateMonth,
+  calculateYear,
+  batchDay,
   qibla,
-  calibrated_countries,
+  calibratedCountries,
 } from "mihrab-prayer";
 
 const jakarta = {
@@ -39,21 +39,51 @@ const jakarta = {
   city_name: "Jakarta",
   elevation_m: 8.0,
 };
+const berlin = { latitude: 52.52, longitude: 13.405, time_zone: "Europe/Berlin", country_code: "DE" };
 
-// Single day (auto-calibrated for ID)
-const day = calculate_day(jakarta, "2026-12-15", null);
+// Single day with the default rules (calibrated for ID)
+const day = calculateDay(jakarta, "2026-12-15", null);
 console.log(day.fajr.time24, day.maghrib.time24, day.isha.time24);
 
 // Full month or full year
-const december = calculate_month(jakarta, 2026, 12, null);
-const year2026 = calculate_year(jakarta, 2026, null);
+const december = calculateMonth(jakarta, 2026, 12, null);
+const year2026 = calculateYear(jakarta, 2026, null);
+
+// Rules: a preset as the base, then only what you change
+const isna = { preset: "isna", asr_madhhab: "hanafi", offsets: { fajr: 2 } };
+const berlinDay = calculateDay(berlin, "2026-12-15", isna);
+
+// Several cities at once; a city may carry its own rules
+const both = batchDay([jakarta, { ...berlin, rules: isna }], "2026-12-15", null);
 
 // Qibla bearing (degrees) & distance to Kaaba (km)
 const q = qibla(34.0209, -6.8416);
 
 // All 23 calibrated ISO-3166-1 alpha-2 country codes
-console.log(calibrated_countries());
+console.log(calibratedCountries());
 ```
+
+## Rules
+
+The last argument of every function is the rules: `null` for the defaults (calibrated where available, MWL
+elsewhere), or an object. `"preset"` is the base and every other key overrides it; nested objects change only the
+keys they name. Keys: `mode` (`"auto"`, `"calibrated_only"`, `"astronomical_only"`), `preset`, `fajr_angle`,
+`isha_angle`, `isha_interval_min`, `ramadan_isha_interval_min`, `asr_madhhab`, `high_latitude`, `rounding`,
+`offsets`, `precaution`, `horizon`, `elevation_enabled`, `twilight`, `shafaq`, `midnight_rule`, `imsak_minutes`,
+`include_sunnah`, `authorities`.
+
+**Official authorities.** Besides the 23 calibrated countries, some authorities have their own model: `diyanet`
+(Türkiye, and its rule extended to cities worldwide), `dum-rt` (Tatarstan) and `takvim-izbih` (Bosnia and
+Herzegovina, Sandžak). They are off by default; `authorities: "auto"` uses the place's official body where there is
+one, and `authorities: "diyanet"` asks for one by name. `day.source` says who computed the day:
+
+```ts
+const kazan = { latitude: 55.7963, longitude: 49.1088, time_zone: "Europe/Moscow", country_code: "RU" };
+calculateDay(kazan, "2026-12-15", { authorities: "auto" }).source;   // { Authority: { id: "dum-rt" } }
+```
+
+Upgrading from 1.x: the last argument was named `config`; it is now the rules, with the same keys plus `preset`
+and `authorities`.
 
 ## License
 
