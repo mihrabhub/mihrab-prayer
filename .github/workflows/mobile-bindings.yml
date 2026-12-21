@@ -48,8 +48,11 @@ jobs:
       - name: Compile and run the Kotlin check
         working-directory: bindings/mobile
         run: |
-          curl -sSLo kotlinc.zip https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
+          set -euo pipefail
+          curl -fsSLo kotlinc.zip https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
           unzip -q kotlinc.zip
-          curl -sSLo jna.jar https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar
+          curl -fsSLo jna.jar https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar
+          echo "67bf3eaea4f0718cb376a181a629e5f88fa1c9dd  jna.jar" | sha1sum -c -
+          unzip -l jna.jar | grep -q com/sun/jna/Pointer.class
           kotlinc/bin/kotlinc -cp jna.jar -d check.jar gen/uniffi/mihrab_prayer_mobile/mihrab_prayer_mobile.kt kotlin/MihrabAdhan.kt tests/KotlinCheck.kt
           java -Djna.library.path=target/release -cp "jna.jar:check.jar:kotlinc/lib/kotlin-stdlib.jar" KotlinCheckKt kotlin-dump.txt
