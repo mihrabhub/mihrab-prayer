@@ -102,8 +102,9 @@ Upgrading from 1.x: see [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md).
 
 ## Features
 - **Lightweight, Fast & 100% Offline:** zero runtime dependencies, no network calls, no API keys — native Rust performance with `PreparedLocation` caching and multi-core `rayon` batching (~870,000 prayer times/sec).
-- **Calibrated Country Rules (23 countries):** the same rules and the same results as the Mihrab app, verified
-  against official calendars. The verification tool and the study live in
+- **Calibrated Country Rules (23 countries):** rules fitted on and verified against official calendars. Malaysia
+  is computed per JAKIM zone, and Morocco takes the altitude the way the Ministry does, from a terrain grid
+  (SRTM data courtesy of NASA/USGS). The verification tool and the study live in
   [mihrabhub/prayer-calibration](https://github.com/mihrabhub/prayer-calibration).
 - **Pure Astronomical Solver:** works anywhere on Earth with global presets (`MWL`, `UmmAlQura`, `Egypt`, `ISNA`,
   `Karachi`, `Dubai`, `Qatar`, `Kuwait`, `Singapore`, `TurkeyDiyanet`, `MoonsightingCommittee`, and more) or full

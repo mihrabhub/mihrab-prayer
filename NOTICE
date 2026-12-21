@@ -17,4 +17,11 @@ If you changed the calculation code or the calibration rules, TRADEMARKS.md asks
 
     Based on Mihrab Prayer (modified) - mihrabhub.com
 
+Data sources
+------------
+data/ma-srtm-elevation.bin is derived from SRTM elevation data (public domain).
+    SRTM data courtesy of NASA/USGS.
+data/my-jakim-zones.bin is a coarse zone-index grid derived from the JAKIM district boundaries compiled by the
+mptwaktusolat project (github.com/mptwaktusolat/jakim.geojson); the polygons themselves are not distributed.
+
 Contact: contact@mihrabhub.com

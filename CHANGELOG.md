@@ -2,14 +2,31 @@
 
 ## 2.0.0
 
-Same times as 1.2.2 for the same rules (checked against 1,006,501 frozen Rust records, 3,381 Python records and
-the published comparisons). The API changes; see [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md).
+Same times as 1.2.2 for the same rules everywhere except Morocco and Malaysia (checked against 1,006,501 frozen Rust records
+and 3,381 Python records: every change is a Moroccan or Malaysian location). The API changes; see [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md).
 
 - **One engine, rules per place.** `CalculationConfig` is now `Rules`. One `PrayerEngine` keeps default rules
   that can change at any time (`set_rules`, safe while other threads compute); `prepare_with` and `batch_*_with`
   take other rules for one place or each place of a batch. `is_current` tells whether a prepared place still has
   the engine's rules. The same in Python, Kotlin and Swift; the JSON bindings (C FFI, WASM, Dart) take a
   `"rules"` object, and each batch location may carry its own.
+- **Morocco: the rule is refitted on the Ministry's own reference points.** The first study used GeoNames
+  coordinates and elevations; the Ministry computes from its own city table (published by the Mohammed VI Foundation
+  of African Ulama), and the old rule needed 13 city exceptions to make up the difference. The new rule has none:
+  Fajr 19.05°, Isha 17°, geometric horizon dip at sunrise, a dip growing as h^0.43 at maghrib, nearest-minute
+  rounding. Against 124 cities × 92 days (Oct–Dec 2026), all six times are within a minute on every day (98.3%
+  before), and 96.8% are exact (82.2% before), at every altitude up to 2,800 m. Moroccan times move by up to a
+  minute, more for places that used an exception. In Morocco the engine no longer uses the elevation you pass: it
+  takes the altitude the way the Ministry does, from a 105 KB grid of the highest terrain within 2 km, rounded up to
+  50 m (`data/ma-srtm-elevation.bin`, from SRTM). With that grid and no elevation from the caller, all six times are
+  within a minute on 95% of days (98.8% of times, never more than 3 minutes off).
+- **Malaysia: times are computed per JAKIM zone.** JAKIM computes each of its zones from one reference point
+  (the westernmost principle), not from the city. The engine now finds the zone a location falls in, from a 32 KB
+  grid derived from the district boundaries (`data/my-jakim-zones.bin`; only zone indices and two longitudes per
+  zone ship, never the polygons), and computes from the zone's reference point (latitude, longitude, and a longitude for sunrise), fitted on
+  even days of JAKIM's own tables.
+  Kelantan's isha is 17°. The 3 Malaysian exceptions are removed. On the odd days, unseen by the fit (26 zones), all six
+  times are within a minute on 100% of days (75.5% before), 90% exact (51% before).
 - **Official authority models, off by default:** Diyanet (Türkiye, and its rule extended to cities worldwide),
   DUM RT (Tatarstan) and IZBiH (Bosnia and Herzegovina, Sandžak). `authorities: "auto"` or an authority id turns
   them on; each day reports who computed it (`source`, new variant `Authority { id }`).

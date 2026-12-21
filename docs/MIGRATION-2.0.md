@@ -1,8 +1,11 @@
 # Upgrading to mihrab-prayer 2.0
 
 2.0 gives the settings one name, `Rules`, and lets one engine compute every place with its own rules. The times
-themselves do not change: for the same rules, 2.0 returns the same results as 1.2.2, to the second, which our
-regression suite checks on more than a million frozen records.
+themselves do not change, except in Morocco and Malaysia: for the same rules, 2.0 returns the same results as 1.2.2, to the
+second, which our regression suite checks on more than a million frozen records. Morocco's calibrated rule was
+refitted on the Ministry's own city coordinates and altitudes, and takes the altitude from a terrain grid instead
+of the elevation you pass; Malaysia is now computed per JAKIM zone. Times there can move by a minute or two (see
+the changelog).
 
 ## What changed, by binding
 

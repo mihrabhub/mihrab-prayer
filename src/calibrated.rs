@@ -26,6 +26,135 @@ pub(crate) fn rules() -> &'static Value {
     let root = rules_file();
     if root["countries"].is_object() { &root["countries"] } else { root }
 }
+/// A JAKIM zone's reference: longitude for fajr, dhuhr, asr, maghrib and isha; longitude for sunrise; and the
+/// zone's own isha angle where it differs (Kelantan).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct JakimZone {
+    /// The zone's reference latitude, when it is not the user's own.
+    pub lat: Option<f64>,
+    pub prayer_lng: f64,
+    pub sunrise_lng: f64,
+    pub isha_angle: Option<f64>,
+}
+
+struct ZoneGrid {
+    lat0: f64,
+    lng0: f64,
+    step: f64,
+    rows: Vec<Vec<(u8, u16)>>,
+    zones: Vec<JakimZone>,
+}
+
+/// Malaysia's zone grid (data/my-jakim-zones.bin, built by tools/build_my_zones.py): one zone index per
+/// 0.01° cell, run-length coded per row. JAKIM computes each zone from one reference point (the westernmost
+/// principle); the longitudes are fitted on JAKIM's own tables. Only these derived values ship.
+fn jakim_grid() -> Option<&'static ZoneGrid> {
+    static GRID: OnceLock<Option<ZoneGrid>> = OnceLock::new();
+    GRID.get_or_init(|| {
+        let spec = &rules()["MY"]["rule"]["jakimZones"];
+        if !spec.is_object() {
+            return None;
+        }
+        let bytes: &[u8] = include_bytes!("../data/my-jakim-zones.bin");
+        let n_rows = spec["rows"].as_u64()? as usize;
+        let mut rows = Vec::with_capacity(n_rows);
+        let mut o = 0usize;
+        let u16_at = |o: usize| u16::from_le_bytes([bytes[o], bytes[o + 1]]);
+        for _ in 0..n_rows {
+            let n = u16_at(o) as usize;
+            o += 2;
+            let mut runs = Vec::with_capacity(n);
+            for _ in 0..n {
+                runs.push((bytes[o], u16_at(o + 1)));
+                o += 3;
+            }
+            rows.push(runs);
+        }
+        let zones = spec["zones"]
+            .as_array()?
+            .iter()
+            .map(|z| JakimZone {
+                lat: z["lat"].as_f64(),
+                prayer_lng: z["prayerLng"].as_f64().unwrap_or(f64::NAN),
+                sunrise_lng: z["sunriseLng"].as_f64().unwrap_or(f64::NAN),
+                isha_angle: z["ishaAngle"].as_f64(),
+            })
+            .collect();
+        Some(ZoneGrid {
+            lat0: spec["lat0"].as_f64()?,
+            lng0: spec["lng0"].as_f64()?,
+            step: spec["step"].as_f64()?,
+            rows,
+            zones,
+        })
+    })
+    .as_ref()
+}
+
+/// The JAKIM zone containing a point, if any.
+pub(crate) fn jakim_zone(lat: f64, lng: f64) -> Option<JakimZone> {
+    let g = jakim_grid()?;
+    let r = ((lat - g.lat0) / g.step).floor();
+    let c = ((lng - g.lng0) / g.step).floor();
+    if r < 0. || c < 0. || r as usize >= g.rows.len() {
+        return None;
+    }
+    let (r, c) = (r as usize, c as usize);
+    let mut x = 0usize;
+    for &(v, len) in &g.rows[r] {
+        x += len as usize;
+        if c < x {
+            return if v == 0 { None } else { g.zones.get(v as usize - 1).copied() };
+        }
+    }
+    None
+}
+
+/// The zone for a calibrated location, when its country uses JAKIM zones.
+/// Morocco's elevation grid (data/ma-srtm-elevation.bin, built by tools/build_ma_grid.py from SRTM, courtesy of
+/// NASA/USGS): for each 0.025° cell from 21°N, 18°W (600 rows x 680 columns), the highest terrain within 2 km,
+/// rounded up to 50 m. This is how the Ministry's published altitudes behave. Each row is a stream of bytes:
+/// below 128, repeat the last value (n + 1) times; otherwise add (byte & 127) - 64 to it and emit it once.
+fn ma_elevation_grid() -> &'static Vec<Vec<u8>> {
+    static GRID: OnceLock<Vec<Vec<u8>>> = OnceLock::new();
+    GRID.get_or_init(|| {
+        let bytes: &[u8] = include_bytes!("../data/ma-srtm-elevation.bin");
+        let (mut rows, mut i) = (Vec::with_capacity(600), 0);
+        for _ in 0..600 {
+            let (mut row, mut prev) = (Vec::with_capacity(680), 0i32);
+            while row.len() < 680 {
+                let t = bytes[i];
+                i += 1;
+                if t < 128 {
+                    row.extend(std::iter::repeat(prev as u8).take(t as usize + 1));
+                } else {
+                    prev += (t & 127) as i32 - 64;
+                    row.push(prev as u8);
+                }
+            }
+            rows.push(row);
+        }
+        rows
+    })
+}
+
+/// The Ministry-style altitude for a Moroccan location, in metres, or None outside the grid.
+pub(crate) fn ma_elevation(lat: f64, lng: f64) -> Option<f64> {
+    let (i, j) = (((lat - 21.) / 0.025).floor(), ((lng + 18.) / 0.025).floor());
+    if !(0. ..600.).contains(&i) || !(0. ..680.).contains(&j) {
+        return None;
+    }
+    Some(50. * ma_elevation_grid()[i as usize][j as usize] as f64)
+}
+
+fn zone_for_country(cc: &str, lat: f64, lng: f64) -> Option<JakimZone> {
+    if cc == "MY" {
+        jakim_zone(lat, lng)
+    } else {
+        None
+    }
+}
+
 fn num(v: &Value, key: &str, default: f64) -> f64 {
     v[key].as_f64().unwrap_or(default)
 }
@@ -173,15 +302,13 @@ fn dip(h: f64, mode: &str, p: &str) -> f64 {
             };
             k / 60. * h.sqrt()
         }
-        "ma_horizon_asymmetric" if h > 0. => {
-            let t = ((h - 1500.) / 200.).clamp(0., 1.);
-            let k = match p {
-                "sunrise" => 1.66 + t * 0.12,
-                "maghrib" => 1.48 - t * 0.03,
-                _ => 1.57,
-            };
-            k / 60. * h.sqrt()
-        }
+        // Habous, fitted on the Ministry's own city altitudes: geometric dip at sunrise; at maghrib a dip that
+        // grows more slowly with height (h^0.43), which keeps cities above 2000 m as exact as the low ones.
+        "ma_habous" if h > 0. => match p {
+            "sunrise" => 0.0321 * h.sqrt(),
+            "maghrib" => 0.049 * h.powf(0.43),
+            _ => 0.,
+        },
         _ => 0.,
     }
 }
@@ -248,11 +375,6 @@ fn rounding(v: f64, mode: &str, p: &str) -> f64 {
                 v.ceil()
             }
         }
-        "ma_safe_horizon" => match p {
-            "sunrise" => (v + 0.20).floor(),
-            "maghrib" => (v + 0.80).floor(),
-            _ => round(v),
-        },
         "bh_zubarah_floor" => {
             if p == "maghrib" {
                 round(v)
@@ -321,6 +443,7 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
     let rule = &country["rule"];
     let mode = text(rule, "elevMode", "sea");
     let bh = mode == "bh_zubarah_twopoint";
+    let jz = zone_for_country(&cc, lat, lng);
     let obs = if bh {
         (26.22, 50.44)
     } else if exc["localAnchorCoords"].is_object() {
@@ -328,10 +451,13 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
             num(&exc["localAnchorCoords"], "lat", lat),
             num(&exc["localAnchorCoords"], "lng", lng),
         )
+    } else if let Some(z) = jz {
+        (z.lat.unwrap_or(lat), z.prayer_lng)
     } else {
         (lat, lng)
     };
     let east = if bh { (26.27, 50.68) } else { obs };
+    let sun = jz.map_or(east, |z| (z.lat.unwrap_or(lat), z.sunrise_lng));
     let noon_for = |(y, x)| {
         let mut n = mid + 43200000.;
         for _ in 0..5 {
@@ -341,13 +467,16 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
     };
     let noon = noon_for(obs);
     let noon_e = noon_for(east);
-    let elev = num(exc, "localElevationM", num(input, "elevationM", 0.)).max(0.);
+    let input_elev = num(input, "elevationM", 0.);
+    let input_elev = if cc == "MA" { ma_elevation(lat, lng).unwrap_or(input_elev) } else { input_elev };
+    let elev = num(exc, "localElevationM", input_elev).max(0.);
     let ds = dip(elev, mode, "sunrise");
     let dm = dip(elev, mode, "maghrib");
     let tw = mode.ends_with("_twilight");
     let fa = num(exc, "localFajrAngle", num(rule, "fajrAngle", 18.));
     let ia = exc["localIshaAngle"]
         .as_f64()
+        .or(jz.and_then(|z| z.isha_angle))
         .or(rule["ishaSpec"]["angle"].as_f64());
     let f_alt = -fa - if tw { ds } else { 0. };
     let s_alt = -0.833 - ds;
@@ -446,7 +575,12 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
         let mb = noon_e - DAY / 2.;
         let ma = noon + DAY / 2.;
         let f = crossing(mb, noon_e, east.0, east.1, f_alt);
-        let s = crossing(mb, noon_e, east.0, east.1, s_alt);
+        let s = if sun == east {
+            crossing(mb, noon_e, east.0, east.1, s_alt)
+        } else {
+            let noon_s = noon_for(sun);
+            crossing(noon_s - DAY / 2., noon_s, sun.0, sun.1, s_alt)
+        };
         let a = asr(
             noon,
             ma,
@@ -515,7 +649,6 @@ enum CalibratedRounding {
     Nearest,
     Ceil,
     AssabileSafe,
-    MaSafeHorizon,
     BhZubarahFloor,
     KgDhuhrNearest,
 }
@@ -526,7 +659,6 @@ impl CalibratedRounding {
             "nearest" => Self::Nearest,
             "ceil" => Self::Ceil,
             "assabile_safe" => Self::AssabileSafe,
-            "ma_safe_horizon" => Self::MaSafeHorizon,
             "bh_zubarah_floor" => Self::BhZubarahFloor,
             "kg_dhuhr_nearest" => Self::KgDhuhrNearest,
             _ => Self::Floor,
@@ -539,11 +671,6 @@ impl CalibratedRounding {
             Self::Nearest => round(v),
             Self::Ceil => v.ceil(),
             Self::AssabileSafe => if idx == 1 { v.floor() } else { v.ceil() },
-            Self::MaSafeHorizon => match idx {
-                1 => (v + 0.20).floor(),
-                4 => (v + 0.80).floor(),
-                _ => round(v),
-            },
             Self::BhZubarahFloor => if idx == 4 { round(v) } else { v.floor() },
             Self::KgDhuhrNearest => if idx == 2 { round(v) } else { v.floor() },
             Self::Floor => v.floor(),
@@ -646,6 +773,7 @@ pub(crate) struct PreparedCalibrated {
     tz_ma_fixed: Option<(Zone, String)>,
     obs: (f64, f64),
     east: (f64, f64),
+    sun: (f64, f64),
     same_obs_east: bool,
     f_alt: f64,
     s_alt: f64,
@@ -708,6 +836,7 @@ impl PreparedCalibrated {
         let rule = &country["rule"];
         let mode = text(rule, "elevMode", "sea");
         let bh = mode == "bh_zubarah_twopoint";
+        let jz = zone_for_country(cc, lat, lng);
         let obs = if bh {
             (26.22, 50.44)
         } else if exc["localAnchorCoords"].is_object() {
@@ -715,12 +844,19 @@ impl PreparedCalibrated {
                 num(&exc["localAnchorCoords"], "lat", lat),
                 num(&exc["localAnchorCoords"], "lng", lng),
             )
+        } else if let Some(z) = jz {
+            (z.lat.unwrap_or(lat), z.prayer_lng)
         } else {
             (lat, lng)
         };
         let east = if bh { (26.27, 50.68) } else { obs };
+        let sun = jz.map_or(east, |z| (z.lat.unwrap_or(lat), z.sunrise_lng));
         let input_elev = if config.horizon.use_elevation {
-            loc.elevation_m
+            if cc == "MA" {
+                ma_elevation(loc.latitude, loc.longitude).unwrap_or(loc.elevation_m)
+            } else {
+                loc.elevation_m
+            }
         } else {
             0.0
         };
@@ -729,7 +865,7 @@ impl PreparedCalibrated {
         let dm = dip(elev, mode, "maghrib");
         let tw = mode.ends_with("_twilight");
         let fa = num(exc, "localFajrAngle", num(rule, "fajrAngle", 18.));
-        let local_ia = exc["localIshaAngle"].as_f64();
+        let local_ia = exc["localIshaAngle"].as_f64().or(jz.and_then(|z| z.isha_angle));
         let ia = local_ia.or(rule["ishaSpec"]["angle"].as_f64());
         let f_alt = -fa - if tw { ds } else { 0. };
         let s_alt = -0.833 - ds;
@@ -778,6 +914,7 @@ impl PreparedCalibrated {
             tz_ma_fixed,
             obs,
             east,
+            sun,
             same_obs_east: obs == east,
             f_alt,
             s_alt,
@@ -939,7 +1076,12 @@ impl PreparedCalibrated {
             let mb = noon_e - DAY / 2.;
             let ma = noon + DAY / 2.;
             let f = crossing(mb, noon_e, self.east.0, self.east.1, self.f_alt);
-            let s = crossing(mb, noon_e, self.east.0, self.east.1, self.s_alt);
+            let s = if self.sun == self.east {
+                crossing(mb, noon_e, self.east.0, self.east.1, self.s_alt)
+            } else {
+                let noon_s = noon_for(self.sun);
+                crossing(noon_s - DAY / 2., noon_s, self.sun.0, self.sun.1, self.s_alt)
+            };
             let a = asr(
                 noon,
                 ma,
@@ -1024,3 +1166,52 @@ impl PreparedCalibrated {
 }
 
 
+
+#[cfg(test)]
+mod jakim_zone_tests {
+    use super::*;
+
+    #[test]
+    fn zones_resolve_to_their_reference_points() {
+        // Kuantan (PHG02), Kota Bharu (KTN01, isha 17°), Kuching (SWK08).
+        let kuantan = jakim_zone(3.8077, 103.326).expect("Kuantan is in a zone");
+        assert!((kuantan.prayer_lng - 103.031).abs() < 1e-9);
+        assert_eq!(kuantan.lat, Some(3.072));
+        assert!(kuantan.isha_angle.is_none());
+        assert_eq!(jakim_zone(6.1254, 102.243).and_then(|z| z.isha_angle), Some(17.0));
+        assert!(jakim_zone(1.5535, 110.333).is_some());
+        // Outside Malaysia: Singapore, the open sea, and a point far from the grid.
+        assert!(jakim_zone(1.29, 103.85).is_none());
+        assert!(jakim_zone(5.0, 106.0).is_none());
+        assert!(jakim_zone(35.0, 10.0).is_none());
+    }
+
+    #[test]
+    fn json_and_prepared_paths_agree_in_a_zone() {
+        let input = json!({"countryCode":"MY","lat":3.8077,"lng":103.326,"elevationM":8,
+            "timeZone":"Asia/Kuala_Lumpur","dateStr":"2026-03-01"});
+        let j = calculate_calibrated_day(&input).unwrap();
+        let loc = crate::types::Location::new(3.8077, 103.326, "Asia/Kuala_Lumpur").with_elevation(8.0);
+        let p = PreparedCalibrated::new(&loc, "MY", &crate::types::Rules::calibrated()).unwrap();
+        let d = p.day(NaiveDate::from_ymd_opt(2026, 3, 1).unwrap()).unwrap();
+        for (k, v) in [("fajr", &d.fajr), ("sunrise", &d.sunrise), ("dhuhr", &d.dhuhr),
+                       ("asr", &d.asr), ("maghrib", &d.maghrib), ("isha", &d.isha)] {
+            assert_eq!(j["prayers"][k]["time24"].as_str().unwrap(), v.time24, "{k}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod ma_grid_tests {
+    use super::*;
+
+    #[test]
+    fn grid_decodes_and_gives_plausible_altitudes() {
+        let g = ma_elevation_grid();
+        assert_eq!((g.len(), g[0].len()), (600, 680));
+        // Ifrane sits on the Middle Atlas (~1650 m); Casablanca is on the coast.
+        assert!(ma_elevation(33.53, -5.11).unwrap() >= 1600.);
+        assert!(ma_elevation(33.59, -7.62).unwrap() <= 150.);
+        assert!(ma_elevation(40.0, -5.0).is_none());
+    }
+}
