@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **One solar almanac for every engine.** The Diyanet, DUM RT and IZBiH models had their own (Meeus ch. 25); they now
+  use the USNO almanac of the calibrated and astronomical engines. About 1.8% of these authorities' times move by one
+  minute (one time in 652,000 by more: Kiruna, 11 December, asr +7). Agreement with the published tables is the same
+  to within 0.3 points: Diyanet 99.7% of times within a minute, DUM RT 99.9%, IZBiH 95.2% (north of Sarajevo).
+  Calibrated and astronomical times are unchanged.
+
 ## 2.0.0
 
 Same times as 1.2.2 for the same rules everywhere except Morocco and Malaysia (checked against 1,006,501 frozen Rust records

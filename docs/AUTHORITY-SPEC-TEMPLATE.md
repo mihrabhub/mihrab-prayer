@@ -19,7 +19,7 @@ The worked example is [`data/authorities/diyanet.json`](../data/authorities/diya
    error is documented in `source_errors` (see below).
 5. **Freeze a reference sample**: `_regression/authorities/<id>/reference.jsonl`, with the authority's
    published minutes and the frozen model's minutes per city and day, plus a summary of scores per set.
-   The engine must reproduce the frozen model exactly before it ships.
+   The engine must reproduce the reference exactly before it ships.
 
 ## Fields
 
@@ -32,7 +32,7 @@ The worked example is [`data/authorities/diyanet.json`](../data/authorities/diya
 | `status` | yes | `draft` → `verified` (has a reference sample and passes its gate). Only `verified` can be a default |
 | `sources` | yes | list of `{kind, what, url?, sha256?, note?}`. Kinds: `published_tables`, `official_document`, `study_model` |
 | `sun.evaluation` | yes | `daily_00utc`, `per_prayer` (solved at each prayer), … |
-| `sun.ephemeris` | yes | e.g. `meeus_ch25`, `nrel_spa` |
+| `sun.ephemeris` | yes | `usno_low_precision` (the engine's shared almanac) |
 | `sun.horizon_deg` | yes | altitude used for sunrise/maghrib, e.g. `-0.8333` |
 | `sun.elevation` | yes | `ignored` or `used` |
 | `angles.fajr_deg` | yes | or `{kind:"angle", per_country:true}` |
@@ -142,7 +142,7 @@ published table.
 
 | Model | Covers |
 |---|---|
-| `diyanet-2026` | Diyanet's worldwide tables, including its polar rules (frozen study model `1A4F5B02…`) |
+| `diyanet-2026` | Diyanet's worldwide tables, including its polar rules |
 | `parametric` *(planned)* | any authority whose rules are plain values in this spec: angles, asr, temkin, rounding and a standard high-latitude rule |
 
 A new model is added only when the rules cannot be written as values. Name it `<authority>-<year>`

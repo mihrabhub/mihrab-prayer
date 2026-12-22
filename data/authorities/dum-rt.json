@@ -12,11 +12,6 @@
       "note": "13 Tatarstan cities x 365 days (4 calibration, 4 holdout, 5 fresh unseen holdout)"
     },
     {
-      "kind": "study_model",
-      "what": "authorities_models_v2_frozen.py (predict_dumrt_tatarstan)",
-      "sha256": "C2BDEA88F2F2EC6E1779FC908B0988EF386B12709D377E9F581C22FBEF3BED2B"
-    },
-    {
       "kind": "official_document",
       "what": "Republic of Tatarstan administrative boundary (RU-TA)",
       "url": "https://www.openstreetmap.org/relation/79374",
@@ -25,7 +20,7 @@
   ],
   "sun": {
     "evaluation": "per_prayer",
-    "ephemeris": "meeus_ch25",
+    "ephemeris": "usno_low_precision",
     "horizon_deg": -0.8333,
     "elevation": "ignored"
   },

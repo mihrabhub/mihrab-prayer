@@ -1,10 +1,8 @@
 //! Model `dum-rt-2026`: Spiritual Administration of Muslims of the Republic of Tatarstan (ДУМ РТ).
 //!
-//! A line-by-line port of `predict_dumrt_tatarstan` in the frozen study model
-//! `authorities_models_v2_frozen.py` (SHA-256 C2BDEA88…3BED2B). Against DUM RT's official 2026
-//! workbook (13 cities × 365 days) it gives 99.89 % of times within a minute.
+//! Against DUM RT's official 2026 workbook (13 cities × 365 days) it gives 99.89 % of times within a minute.
 //!
-//! The sun is evaluated per prayer (Meeus ch. 25, one refinement at each prayer's time), on a
+//! The sun is evaluated per prayer (shared solar almanac, one refinement at each prayer's time), on a
 //! sea-level horizon (−0.8333°), fajr at 18°, isha at 15°, Hanafi asr. Fajr is floored, sunrise,
 //! maghrib and isha ceiled, asr is `ceil(raw + 0.5)`. Dhuhr is 12:00 on the local clock, except
 //! for the cities listed under `cities` in the spec (fixed dhuhr). White nights: when the 18° fajr
@@ -14,7 +12,8 @@
 
 use chrono::{Datelike, NaiveDate};
 
-use super::diyanet::{ephem_meeus, ha_with_flag};
+use super::diyanet::ha_with_flag;
+use crate::calibrated::sun_declination_eot;
 use super::AuthorityDay;
 use crate::error::PrayerError;
 use crate::tz::Zone;
@@ -42,7 +41,7 @@ struct Raw {
 fn solve(d: NaiveDate, lat: f64, lng: f64, tz: &Zone) -> Raw {
     let ms0 = d.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp_millis() as f64;
     let tzm = tz.offset_secs_at_local_fold0(d.and_hms_opt(12, 0, 0).unwrap()) as f64 / 60.0;
-    let at = |utcm: f64| ephem_meeus(ms0 + utcm * 60_000.0);
+    let at = |utcm: f64| sun_declination_eot(ms0 + utcm * 60_000.0);
     let (_, eq0) = at(720.0 - 4.0 * lng);
     let noon0 = 720.0 - 4.0 * lng - 4.0 * eq0;
     let (dec_n, eq_n) = at(noon0);

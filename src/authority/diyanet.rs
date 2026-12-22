@@ -1,23 +1,20 @@
 //! Model `diyanet-2026`: Diyanet (Türkiye Diyanet İşleri Başkanlığı) worldwide prayer-time model.
 //!
-//! A line-by-line port of the frozen study model `polar_model_frozen.py` (SHA-256 1A4F5B02…FB413), which
-//! reproduces Diyanet's published tables for cities outside Türkiye: 98.6 % within a minute on the polar
-//! holdout, 99.74 % on the 208-country survey (excluding source anomalies). Kept self-contained: it shares
-//! no function with the calibrated or astronomical engines, so neither can change through it.
+//! Reproduces Diyanet's published tables, including those for cities outside Türkiye and its polar rules.
 //!
-//! The sun is evaluated once a day at 00:00 UTC (Meeus ch. 25), on a sea-level horizon (−0.8333°), fajr at
+//! The sun is evaluated once a day at 00:00 UTC (the shared solar almanac), on a sea-level horizon (−0.8333°), fajr at
 //! 18°, isha at the country's angle (16° or 17°), Shafi'i asr, with Diyanet's temkin, then rounded half-up.
 //! North of 44.5°N the year is built whole, because several rules look at other days of the same year
 //! (21 June anchor, the day fajr vanishes, the 5-hour minimum night and day).
 //! Local time comes from the IANA zone, never from Diyanet's own clock (whose tables carry known shifts).
 
 use chrono::{Datelike, NaiveDate};
+use crate::calibrated::sun_declination_eot;
 use crate::tz::Zone;
 
 use crate::error::PrayerError;
 
 const RAD: f64 = std::f64::consts::PI / 180.0;
-const DAY_MS: f64 = 86_400_000.0;
 const T_SUNRISE: f64 = -7.0;
 const T_DHUHR: f64 = 5.0;
 const T_ASR: f64 = 4.0;
@@ -35,33 +32,6 @@ pub(super) const POLAR_FROM_LAT: f64 = 44.5;
 /// Order: fajr, sunrise, dhuhr, asr, maghrib, isha.
 pub(super) type DiyanetDay = super::AuthorityDay;
 
-/// Python's float `%` (result takes the divisor's sign).
-fn pymod(a: f64, b: f64) -> f64 {
-    a.rem_euclid(b)
-}
-
-pub(super) fn ephem_meeus(ms: f64) -> (f64, f64) {
-    let jd = ms / DAY_MS + 2_440_587.5;
-    let t = (jd - 2_451_545.0) / 36_525.0;
-    let l0 = pymod(280.46646 + t * (36_000.76983 + 0.0003032 * t), 360.0);
-    let m = pymod(357.52911 + t * (35_999.05029 - 0.0001537 * t), 360.0);
-    let mrad = m * RAD;
-    let e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
-    let c = (1.914602 - t * (0.004817 + 0.000014 * t)) * mrad.sin()
-        + (0.019993 - 0.000101 * t) * (2.0 * mrad).sin()
-        + 0.000289 * (3.0 * mrad).sin();
-    let omega = 125.04 - 1934.136 * t;
-    let lam = l0 + c - 0.00569 - 0.00478 * (omega * RAD).sin();
-    let eps0 = 23.0 + (26.0 + (21.448 - t * (46.8150 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0;
-    let eps = eps0 + 0.00256 * (omega * RAD).cos();
-    let dec = ((eps * RAD).sin() * (lam * RAD).sin()).asin() / RAD;
-    let y = ((eps / 2.0) * RAD).tan().powi(2);
-    let l0r = l0 * RAD;
-    let eq_rad = y * (2.0 * l0r).sin() - 2.0 * e * mrad.sin() + 4.0 * e * y * mrad.sin() * (2.0 * l0r).cos()
-        - 0.5 * y * y * (4.0 * l0r).sin()
-        - 1.25 * e * e * (2.0 * mrad).sin();
-    (dec, eq_rad / RAD)
-}
 
 /// (hour angle in minutes, flag): flag 0 = crossed, −1 = always above, +1 = always below.
 pub(super) fn ha_with_flag(alt_deg: f64, lat: f64, dec: f64) -> (Option<f64>, i8) {
@@ -96,7 +66,7 @@ fn solve_base(year: i32, lat: f64, lng: f64, tz: &Zone, isha_angle: f64) -> Vec<
     let mut d = NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
     while d.year() == year {
         let ms = d.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp_millis() as f64;
-        let (dec, eq_deg) = ephem_meeus(ms);
+        let (dec, eq_deg) = sun_declination_eot(ms);
         let tzm = utc_offset_min_at_noon(tz, d);
         let noon = 720.0 - 4.0 * lng - 4.0 * eq_deg;
         let (ha_sr, fl_sr) = ha_with_flag(HORIZON_DEG, lat, dec);
@@ -123,7 +93,7 @@ fn rnear(v: f64) -> i32 {
     ((v + 0.5).floor() as i64).rem_euclid(1440) as i32
 }
 
-/// Python list index: negative wraps from the end.
+/// Index into a list of length `n`; a negative index counts back from the end.
 fn py(i: isize, n: usize) -> usize {
     if i < 0 { (i + n as isize) as usize } else { i as usize }
 }
@@ -193,7 +163,7 @@ pub(super) fn year_minutes(lat: f64, lng: f64, time_zone: &str, year: i32, isha_
 
     let mut fajr_out: Vec<Option<f64>> = base.iter().map(|b| b.f18).collect();
     let mut isha_out: Vec<Option<f64>> = base.iter().map(|b| b.i_real).collect();
-    // Python compares None > x as an error; the study data never reaches it. Here None never satisfies.
+    // A missing time (the sun never reaches the angle) never satisfies a comparison.
     let gt = |v: Option<f64>, x: f64| v.is_some_and(|v| v > x);
     let lt = |v: Option<f64>, x: f64| v.is_some_and(|v| v < x);
 
@@ -259,7 +229,7 @@ pub(super) fn year_minutes(lat: f64, lng: f64, time_zone: &str, year: i32, isha_
                 let mut tak_is: Vec<Option<f64>> = vec![None; n];
                 let mut tak_fj: Vec<Option<f64>> = vec![None; n];
                 for i in d_last..=d_ret {
-                    // Python would raise past the end here; not reachable in practice (d_ret is in autumn)
+                    // The last day of the year has no next sunrise; d_ret falls in autumn, so it is never reached.
                     if i + 1 < n {
                         if let (Some(s), Some(m)) = (base[i + 1].sr, base[i].mg) {
                             tak_is[i] = Some(m + k_is * ((s + 1440.0) - m));

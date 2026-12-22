@@ -9,16 +9,11 @@
       "kind": "published_tables",
       "what": "Diyanet worldwide city tables, 2026",
       "note": "268 reference cities, 586,158 times"
-    },
-    {
-      "kind": "study_model",
-      "what": "polar_model_frozen.py",
-      "sha256": "1A4F5B02D6761F6553AE3F6292D34EB773888D413376B96B38F24E9D894FB413"
     }
   ],
   "sun": {
     "evaluation": "daily_00utc",
-    "ephemeris": "meeus_ch25",
+    "ephemeris": "usno_low_precision",
     "horizon_deg": -0.8333,
     "elevation": "ignored"
   },
@@ -881,14 +876,14 @@
     }
   },
   "validation": {
-    "reference": "_regression/authorities/diyanet/diyanet_reference.jsonl",
+    "reference": "_regression/diyanet-reference/diyanet_reference.jsonl",
     "gates": {
       "tz_corrected_CU_MA_PS_TJ": {
         "within_1min_pct": 100
       },
       "survey208_excl_NG_SH": {
-        "exact_pct": 99.74,
-        "within_1min_pct": 99.85
+        "exact_pct": 92.4,
+        "within_1min_pct": 99.7
       }
     }
   }

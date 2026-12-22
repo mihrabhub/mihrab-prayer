@@ -1,10 +1,7 @@
 //! Model `takvim-izbih-2026`: Islamska zajednica u Bosni i Hercegovini (Takvim, vaktija.ba).
 //!
-//! A line-by-line port of `predict_takvim_izbih` in the frozen study model
-//! `authorities_models_v2_frozen.py` (SHA-256 C2BDEA88…3BED2B).
-//!
 //! Every place is shifted from a Sarajevo master day (43.8486 N, 18.3564 E, Europe/Sarajevo): the sun
-//! once a day at 00:00 UTC (Meeus ch. 25), fajr 18°, isha 16°, Shafi'i asr, Ottoman temkin (sunrise
+//! once a day at 00:00 UTC (shared solar almanac), fajr 18°, isha 16°, Shafi'i asr, Ottoman temkin (sunrise
 //! −6, dhuhr +1, maghrib +6). The city shift is 4 min per degree of longitude, plus the change in the
 //! half-day length `ha_sr(lat) − ha_sr(43.8486)` taken with the *signed* latitude. Rounding half-up.
 //!
@@ -14,7 +11,8 @@
 
 use chrono::{Datelike, NaiveDate};
 
-use super::diyanet::{ephem_meeus, ha_with_flag};
+use super::diyanet::ha_with_flag;
+use crate::calibrated::sun_declination_eot;
 use super::AuthorityDay;
 use crate::error::PrayerError;
 use crate::tz::Zone;
@@ -52,7 +50,7 @@ pub(super) fn year_minutes(lat: f64, lng: f64, year: i32) -> Result<Vec<Authorit
         .map(|d| {
             let ms0 = d.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp_millis() as f64;
             let tzm = tz.offset_secs_at_local_fold0(d.and_hms_opt(12, 0, 0).unwrap()) as f64 / 60.0;
-            let (dec, eq) = ephem_meeus(ms0);
+            let (dec, eq) = sun_declination_eot(ms0);
             let noon = 720.0 - 4.0 * SARAJEVO_LNG - 4.0 * eq;
             let (la, sdec) = (SARAJEVO_LAT, dec);
             let a_alt = (1.0 / (1.0 + ((la - sdec).abs() * RAD).tan())).atan() / RAD;

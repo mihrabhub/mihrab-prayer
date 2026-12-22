@@ -167,20 +167,35 @@ fn round(v: f64) -> f64 {
 fn wrap(v: f64) -> f64 {
     v.rem_euclid(360.)
 }
+/// Low-precision solar almanac (USNO): sine of the sun's declination and the equation of time in
+/// degrees (apparent minus mean right ascension, within ±180°) at `ms` UTC. Accurate to about one
+/// arc-minute within two centuries of 2000, i.e. a few seconds of time, below the one-minute resolution of
+/// prayer times. Every
+/// engine (calibrated, astronomical and authority models) uses this one function.
 #[inline]
-fn horizontal_precomp(ms: f64, sin_lat: f64, cos_lat: f64, lng: f64) -> (f64, f64, f64) {
-    let d = (ms - 946728000000.) / DAY;
-    let a = wrap(357.529 + 0.98560028 * d) * RAD;
-    let q = wrap(280.459 + 0.98564736 * d);
-    let l = wrap(q + 1.915 * a.sin() + 0.020 * (2. * a).sin()) * RAD;
-    let e = (23.439 - 0.00000036 * d) * RAD;
+fn sun_sin_dec_eot(ms: f64) -> (f64, f64) {
+    let d = (ms - 946728000000.) / DAY; // days since 2000-01-01 12:00 UTC
+    let a = wrap(357.529 + 0.98560028 * d) * RAD; // mean anomaly
+    let q = wrap(280.459 + 0.98564736 * d); // mean longitude
+    let l = wrap(q + 1.915 * a.sin() + 0.020 * (2. * a).sin()) * RAD; // ecliptic longitude
+    let e = (23.439 - 0.00000036 * d) * RAD; // obliquity of the ecliptic
     let (sin_l, cos_l) = l.sin_cos();
     let (sin_e, cos_e) = e.sin_cos();
     let ra = wrap((cos_e * sin_l).atan2(cos_l) / RAD);
-    let sin_dec = sin_e * sin_l;
+    (sin_e * sin_l, (q - ra + 180.).rem_euclid(360.) - 180.)
+}
+
+/// Sun's declination and equation of time, both in degrees, at `ms` UTC.
+pub(crate) fn sun_declination_eot(ms: f64) -> (f64, f64) {
+    let (sin_dec, eq) = sun_sin_dec_eot(ms);
+    (sin_dec.asin() / RAD, eq)
+}
+
+#[inline]
+fn horizontal_precomp(ms: f64, sin_lat: f64, cos_lat: f64, lng: f64) -> (f64, f64, f64) {
+    let (sin_dec, eq) = sun_sin_dec_eot(ms);
     let dec = sin_dec.asin() / RAD;
     let cos_dec = (1. - sin_dec * sin_dec).max(0.).sqrt();
-    let eq = (q - ra + 180.).rem_euclid(360.) - 180.;
     let ha = (ms / MIN / 4. + eq + lng).rem_euclid(360.) - 180.;
     let up = sin_lat * sin_dec + cos_lat * cos_dec * (ha * RAD).cos();
     (up.clamp(-1., 1.).asin() / RAD, dec, ha)
