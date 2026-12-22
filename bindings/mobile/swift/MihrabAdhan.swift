@@ -170,7 +170,7 @@ public enum MihrabAdhan {
         elevationM: Double
     ) throws -> MobilePrayerDay {
         guard let y = date.year, let m = date.month, let d = date.day else {
-            throw MobilePrayerError.Message("DateComponents must contain year, month, and day")
+            throw MobilePrayerError.Message(message: "DateComponents must contain year, month, and day")
         }
         lock.lock()
         let ov = overrideCalibrated
