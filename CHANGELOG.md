@@ -11,7 +11,7 @@
   dylib or Swift package. They are now cross-compiled on Linux, and nothing is
   published until every package is built. The XCFramework's module map has the name Xcode looks for.
 - **Swift: `MihrabAdhan.swift` compiles.** The adhan-swift style wrapper had a missing argument label. The Swift
-  bindings are now compiled and run against the library on every change.
+  bindings are now compiled and run against the library before every release.
 - **One solar almanac for every engine.** The Diyanet, DUM RT and IZBiH models had their own (Meeus ch. 25); they now
   use the USNO almanac of the calibrated and astronomical engines. About 1.8% of these authorities' times move by one
   minute (one time in 652,000 by more: Kiruna, 11 December, asr +7). Agreement with the published tables is the same
