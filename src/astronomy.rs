@@ -266,8 +266,12 @@ impl PreparedAstronomical {
         let config = &self.config;
         let noon = solve_noon(mid, lat, lng);
 
-        let sunrise_raw = solve_altitude(mid, lat, lng, self.sunrise_alt, (noon - 720.0).max(0.0), noon, true);
-        let maghrib_raw = solve_altitude(mid, lat, lng, self.sunset_alt, noon, (noon + 720.0).min(1440.0), false);
+        // Near the midnight sun the sun can set after local midnight (Reykjavik in June) or rise before it, so
+        // when the calendar day holds no crossing the search goes on to the solar midnight.
+        let sunrise_raw = solve_altitude(mid, lat, lng, self.sunrise_alt, (noon - 720.0).max(0.0), noon, true)
+            .or_else(|| solve_altitude(mid, lat, lng, self.sunrise_alt, noon - 720.0, noon, true));
+        let maghrib_raw = solve_altitude(mid, lat, lng, self.sunset_alt, noon, (noon + 720.0).min(1440.0), false)
+            .or_else(|| solve_altitude(mid, lat, lng, self.sunset_alt, noon, noon + 720.0, false));
 
         // Asr altitude from solar declination at local solar noon.
         let (_, dec_noon, _) = calibrated::horizontal(mid + noon * MIN_MS, lat, lng);

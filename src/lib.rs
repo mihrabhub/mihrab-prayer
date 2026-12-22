@@ -357,6 +357,44 @@ mod tests_high_latitude {
         }
     }
 
+    // Around the solstice the sun sets after local midnight in Reykjavik and Nuuk: maghrib and isha belong to the
+    // day that is ending, with their instants on the next calendar day.
+    #[test]
+    fn sunset_after_local_midnight_is_found() {
+        for (name, loc) in [
+            ("Reykjavik", Location::new(64.1355, -21.8954, "Atlantic/Reykjavik")),
+            ("Nuuk", Location::new(64.1835, -51.7216, "America/Nuuk")),
+        ] {
+            let engine = PrayerEngine::new(Rules::default().with_high_latitude(HighLatitudeRule::AngleBased));
+            let (mut after_midnight, mut prev) = (0, None::<f64>);
+            let mut d = NaiveDate::from_ymd_opt(2026, 5, 1).unwrap();
+            while d <= NaiveDate::from_ymd_opt(2026, 8, 31).unwrap() {
+                let day = engine.day(&loc, d).unwrap();
+                let v = [&day.fajr, &day.sunrise, &day.dhuhr, &day.asr, &day.maghrib, &day.isha]
+                    .map(|p| p.timestamp_ms.unwrap_or_else(|| panic!("{name} {d}: missing time")));
+                assert!(v.windows(2).all(|w| w[0] < w[1]), "{name} {d}: out of order {v:?}");
+                let m = day.maghrib.minutes.unwrap();
+                after_midnight += (m >= 1440.0) as i32;
+                if let Some(p) = prev {
+                    assert!((m - p).abs() <= 5.0, "{name} {d}: maghrib jumps {p} -> {m}");
+                }
+                prev = Some(m);
+                d = d.succ_opt().unwrap();
+            }
+            assert!(after_midnight > 0, "{name}: no sunset after midnight");
+        }
+    }
+
+    // The mirror case: a zone far behind the sun, where the sun rises before local midnight.
+    #[test]
+    fn sunrise_before_local_midnight_is_found() {
+        let loc = Location::new(65.0, 30.0, "Etc/UTC");
+        let day = PrayerEngine::new(Rules::default()).day(&loc, NaiveDate::from_ymd_opt(2026, 6, 21).unwrap()).unwrap();
+        let (sr, noon) = (day.sunrise.minutes.unwrap(), day.dhuhr.minutes.unwrap());
+        assert!(sr < 0.0 && noon - sr < 720.0, "sunrise {sr}, noon {noon}");
+        assert!(day.maghrib.minutes.unwrap() > noon);
+    }
+
     // Where the angle is reached well inside the portion (Makkah), the rules change nothing.
     #[test]
     fn rules_leave_normal_latitudes_untouched() {
