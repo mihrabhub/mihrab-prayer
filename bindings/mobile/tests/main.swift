@@ -1,5 +1,5 @@
-// Swift binding check: builds against the generated UniFFI bindings + MihrabAdhan.swift and the mobile library.
-// Run by .github/workflows/mobile-bindings.yml on Linux and swift-macos.yml on a Mac.
+// Swift binding check (named main.swift because Swift only allows top-level code there): builds against the generated
+// UniFFI bindings + MihrabAdhan.swift and the mobile library. Run by .github/workflows/mobile-bindings.yml on Linux and swift-macos.yml on a Mac.
 import Foundation
 
 func check(_ ok: Bool, _ what: String) {

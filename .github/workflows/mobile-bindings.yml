@@ -27,7 +27,7 @@ jobs:
         working-directory: bindings/mobile
         run: |
           swiftc -O -module-name MihrabCheck -I gen -Xcc -fmodule-map-file=gen/mihrab_prayer_mobileFFI.modulemap \
-            gen/mihrab_prayer_mobile.swift swift/MihrabAdhan.swift tests/swift_check.swift \
+            gen/mihrab_prayer_mobile.swift swift/MihrabAdhan.swift tests/main.swift \
             -L target/release -lmihrab_prayer_mobile -o swift_check
           LD_LIBRARY_PATH=target/release ./swift_check
 

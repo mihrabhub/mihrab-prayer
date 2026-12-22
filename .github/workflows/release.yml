@@ -268,7 +268,7 @@ jobs:
         working-directory: bindings/mobile
         run: |
           swiftc -O -module-name MihrabCheck -I dist/MihrabPrayerFFI.xcframework/macos-arm64/Headers \
-            dist/swift/mihrab_prayer_mobile.swift dist/swift/MihrabAdhan.swift tests/swift_check.swift \
+            dist/swift/mihrab_prayer_mobile.swift dist/swift/MihrabAdhan.swift tests/main.swift \
             -L target/release -lmihrab_prayer_mobile -o swift_check
           LD_LIBRARY_PATH=target/release ./swift_check
       - name: Compare the layout with the package Xcode built for 1.2.2
