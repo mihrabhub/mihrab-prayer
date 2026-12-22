@@ -12,8 +12,8 @@ permissions:
 
 jobs:
   swift:
-    name: Swift (macOS)
-    runs-on: macos-15
+    name: Swift (Linux)
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -22,37 +22,14 @@ jobs:
         working-directory: bindings/mobile
         run: |
           cargo build --release
-          cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.dylib --language swift --out-dir gen
+          cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.so --language swift --out-dir gen
       - name: Compile and run the Swift check
         working-directory: bindings/mobile
         run: |
           swiftc -O -module-name MihrabCheck -I gen -Xcc -fmodule-map-file=gen/mihrab_prayer_mobileFFI.modulemap \
             gen/mihrab_prayer_mobile.swift swift/MihrabAdhan.swift tests/swift_check.swift \
             -L target/release -lmihrab_prayer_mobile -o swift_check
-          DYLD_LIBRARY_PATH=target/release ./swift_check
-
-  swift-macos-intel:
-    name: Swift (macOS, macos-15-intel fallback)
-    # Fallback when no macos-15 (arm64) runner is assigned; Intel runners have their own capacity.
-    needs: swift
-    if: ${{ always() && needs.swift.result != 'success' }}
-    runs-on: macos-15-intel
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build and generate
-        working-directory: bindings/mobile
-        run: |
-          cargo build --release
-          cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.dylib --language swift --out-dir gen
-      - name: Compile and run the Swift check
-        working-directory: bindings/mobile
-        run: |
-          swiftc -O -module-name MihrabCheck -I gen -Xcc -fmodule-map-file=gen/mihrab_prayer_mobileFFI.modulemap \
-            gen/mihrab_prayer_mobile.swift swift/MihrabAdhan.swift tests/swift_check.swift \
-            -L target/release -lmihrab_prayer_mobile -o swift_check
-          DYLD_LIBRARY_PATH=target/release ./swift_check
+          LD_LIBRARY_PATH=target/release ./swift_check
 
   kotlin:
     name: Kotlin (JVM)

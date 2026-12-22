@@ -1,0 +1,30 @@
+name: Swift on a Mac
+
+# The same Swift check as mobile-bindings.yml, on a real Mac. Kept apart because GitHub often has no macOS runner
+# to give: run it by hand when wanted, it never holds back a release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    name: Swift (macOS)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and generate
+        working-directory: bindings/mobile
+        run: |
+          cargo build --release
+          cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.dylib --language swift --out-dir gen
+      - name: Compile and run the Swift check
+        working-directory: bindings/mobile
+        run: |
+          swiftc -O -module-name MihrabCheck -I gen -Xcc -fmodule-map-file=gen/mihrab_prayer_mobileFFI.modulemap \
+            gen/mihrab_prayer_mobile.swift swift/MihrabAdhan.swift tests/swift_check.swift \
+            -L target/release -lmihrab_prayer_mobile -o swift_check
+          DYLD_LIBRARY_PATH=target/release ./swift_check

@@ -8,7 +8,8 @@
   and isha on those same days, which now use the real sunset and night.
 - **`rules_version()` is the date of the current rules.** 2.0.0 changed Morocco and Malaysia but kept the older date.
 - **macOS and Swift files are back.** No macOS runner was available for the 2.0.0 release, so it has no macOS wheel,
-  dylib or Swift package. The release now falls back to another kind of runner.
+  dylib or Swift package. They are now cross-compiled on Linux, and nothing is
+  published until every package is built. The XCFramework's module map has the name Xcode looks for.
 - **One solar almanac for every engine.** The Diyanet, DUM RT and IZBiH models had their own (Meeus ch. 25); they now
   use the USNO almanac of the calibrated and astronomical engines. About 1.8% of these authorities' times move by one
   minute (one time in 652,000 by more: Kiruna, 11 December, asr +7). Agreement with the published tables is the same

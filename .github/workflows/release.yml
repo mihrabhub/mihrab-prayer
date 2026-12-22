@@ -1,7 +1,8 @@
 name: Multi-Language Release
 
 # A v* tag builds, publishes and uploads everything. Run it by hand first (workflow_dispatch): every package is
-# built and checked, the macOS ones included, and nothing is published.
+# built and checked, the Apple ones included, and nothing is published. The registries are only reached once every
+# package has been built.
 on:
   push:
     tags:
@@ -31,7 +32,7 @@ jobs:
 
   publish-crates-io:
     name: Publish Rust Crate (crates.io)
-    needs: test-rust
+    needs: [publish-pypi, build-pypi-macos, build-ffi-release, build-ffi-macos, build-android-kotlin, build-apple-swift]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -55,7 +56,7 @@ jobs:
 
   publish-npm-wasm:
     name: Build & Publish JS/TS WASM (npm)
-    needs: test-rust
+    needs: [publish-pypi, build-pypi-macos, build-ffi-release, build-ffi-macos, build-android-kotlin, build-apple-swift]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -94,7 +95,7 @@ jobs:
       id-token: write
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -114,39 +115,34 @@ jobs:
           name: wheels-${{ matrix.os }}
           path: bindings/python/dist
 
-  publish-pypi-macos-intel:
-    name: Build Python wheel (macos-15-intel fallback)
-    # Fallback when no macos-15 (arm64) runner is assigned: an Intel runner cross-compiles the same arm64 files.
-    needs: [test-rust, publish-pypi]
-    if: ${{ always() && needs.test-rust.result == 'success' && needs.publish-pypi.result != 'success' }}
-    permissions:
-      contents: read
-      id-token: write
-    runs-on: macos-15-intel
+  build-pypi-macos:
+    name: Build Python wheel (macOS arm64, cross-compiled on Linux)
+    # GitHub often has no macOS runner to give, so the Apple files are built on Linux and checked by apple.py.
+    needs: test-rust
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - run: pip install "maturin>=1.8,<2" cargo-zigbuild ziglang==0.14.1
       - run: python scripts/license.py sync bindings/python
-      - uses: PyO3/maturin-action@v1
-        with:
-          working-directory: bindings/python
-          command: build
-          target: aarch64-apple-darwin
-          args: --release --out dist
-      - shell: bash
-        run: python scripts/license.py verify bindings/python/dist/*.whl
+      - working-directory: bindings/python
+        run: maturin build --release --zig --target aarch64-apple-darwin --out dist
+      - run: python scripts/license.py verify bindings/python/dist/*.whl
+      - run: python scripts/apple.py check macos bindings/python/dist/*.whl
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-macos-15-intel
+          name: wheels-macos
           path: bindings/python/dist
 
   upload-pypi:
     name: Upload Python wheels (PyPI)
-    needs: [publish-pypi, publish-pypi-macos-intel]
-    # Upload whatever wheels were built (a macOS runner may never start); skip-existing lets a later run add the rest.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    needs: [publish-pypi, build-pypi-macos, build-ffi-release, build-ffi-macos, build-android-kotlin, build-apple-swift]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -174,9 +170,6 @@ jobs:
           - os: windows-latest
             artifact: target/release/mihrab_prayer.dll
             name: mihrab_prayer-windows-x64.dll
-          - os: macos-15
-            artifact: target/release/libmihrab_prayer.dylib
-            name: libmihrab_prayer-macos-arm64.dylib
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -194,29 +187,30 @@ jobs:
             NOTICE
             TRADEMARKS.md
 
-  build-ffi-release-macos-intel:
-    name: Build C/Dart FFI Binaries & GitHub Release (macos-15-intel fallback)
-    # Fallback when no macos-15 (arm64) runner is assigned: an Intel runner cross-compiles the same arm64 files.
-    needs: [test-rust, build-ffi-release]
-    if: ${{ always() && needs.test-rust.result == 'success' && needs.build-ffi-release.result != 'success' }}
-    runs-on: macos-15-intel
+  build-ffi-macos:
+    name: Build C/Dart FFI library (macOS arm64, cross-compiled on Linux)
+    needs: test-rust
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin
-      - run: cargo build --release --target aarch64-apple-darwin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "maturin>=1.8,<2" cargo-zigbuild ziglang==0.14.1
+      - run: cargo zigbuild --release --lib --target aarch64-apple-darwin
+      - run: python scripts/apple.py check macos target/aarch64-apple-darwin/release/libmihrab_prayer.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffi-macos
+          path: target/aarch64-apple-darwin/release/libmihrab_prayer.dylib
       - name: Upload FFI binary to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            target/aarch64-apple-darwin/release/libmihrab_prayer.dylib
-            include/mihrab_prayer.h
-            LICENSE
-            LICENSE_AR.md
-            NOTICE
-            TRADEMARKS.md
+          files: target/aarch64-apple-darwin/release/libmihrab_prayer.dylib
 
   build-android-kotlin:
     name: Build Kotlin / Android UniFFI Package
@@ -245,67 +239,61 @@ jobs:
           files: bindings/mihrab-prayer-android-kotlin.zip
 
   build-apple-swift:
-    name: Build Swift / iOS & macOS XCFramework
+    name: Build Swift / iOS & macOS XCFramework (on Linux)
     needs: test-rust
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
-      - name: Build Swift XCFramework & UniFFI bindings
+      - name: Build the static libraries and the Swift bindings
         working-directory: bindings/mobile
         run: |
-          cargo build --release --target aarch64-apple-ios
-          cargo build --release --target aarch64-apple-ios-sim
-          cargo build --release --target aarch64-apple-darwin
-          cargo run --release --bin uniffi-bindgen -- generate --library target/aarch64-apple-darwin/release/libmihrab_prayer_mobile.dylib --language swift --out-dir dist/swift
+          cargo build --release
+          cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.so --language swift --out-dir dist/swift
           cp swift/MihrabAdhan.swift dist/swift/
-          mkdir -p dist/headers
-          cp dist/swift/*.h dist/swift/*.modulemap dist/headers/
-          xcodebuild -create-xcframework \
-            -library target/aarch64-apple-ios/release/libmihrab_prayer_mobile.a -headers dist/headers \
-            -library target/aarch64-apple-ios-sim/release/libmihrab_prayer_mobile.a -headers dist/headers \
-            -library target/aarch64-apple-darwin/release/libmihrab_prayer_mobile.a -headers dist/headers \
-            -output dist/MihrabPrayerFFI.xcframework
-          cp ../../LICENSE ../../LICENSE_AR.md ../../NOTICE ../../TRADEMARKS.md dist/
-          cd dist && zip -r ../../mihrab-prayer-swift-xcframework.zip swift MihrabPrayerFFI.xcframework LICENSE LICENSE_AR.md NOTICE TRADEMARKS.md
-          python3 ../../../scripts/license.py verify ../../mihrab-prayer-swift-xcframework.zip
-      - name: Upload Swift XCFramework bundle to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: bindings/mihrab-prayer-swift-xcframework.zip
-
-  build-apple-swift-macos-intel:
-    name: Build Swift / iOS & macOS XCFramework (macos-15-intel fallback)
-    # Fallback when no macos-15 (arm64) runner is assigned: an Intel runner cross-compiles the same arm64 files.
-    needs: [test-rust, build-apple-swift]
-    if: ${{ always() && needs.test-rust.result == 'success' && needs.build-apple-swift.result != 'success' }}
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
-      - name: Build Swift XCFramework & UniFFI bindings
+          # Static libraries need no Apple linker; the engine crate must not ask for its own dynamic library here.
+          sed -i 's/^crate-type = .*/crate-type = ["rlib"]/' ../../Cargo.toml
+          for t in aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin; do
+            cargo rustc --release --lib --target $t --crate-type staticlib
+          done
+          lib() { echo "target/$1/release/libmihrab_prayer_mobile.a"; }
+          python3 ../../scripts/apple.py check ios "$(lib aarch64-apple-ios)"
+          python3 ../../scripts/apple.py check ios-simulator "$(lib aarch64-apple-ios-sim)"
+          python3 ../../scripts/apple.py check macos "$(lib aarch64-apple-darwin)"
+          python3 ../../scripts/apple.py xcframework dist/MihrabPrayerFFI.xcframework --headers dist/swift \
+            ios="$(lib aarch64-apple-ios)" ios-simulator="$(lib aarch64-apple-ios-sim)" macos="$(lib aarch64-apple-darwin)"
+      - name: Compile and run the Swift check against the package's own headers
         working-directory: bindings/mobile
         run: |
-          cargo build --release --target aarch64-apple-ios
-          cargo build --release --target aarch64-apple-ios-sim
-          cargo build --release --target aarch64-apple-darwin
-          cargo run --release --bin uniffi-bindgen -- generate --library target/aarch64-apple-darwin/release/libmihrab_prayer_mobile.dylib --language swift --out-dir dist/swift
-          cp swift/MihrabAdhan.swift dist/swift/
-          mkdir -p dist/headers
-          cp dist/swift/*.h dist/swift/*.modulemap dist/headers/
-          xcodebuild -create-xcframework \
-            -library target/aarch64-apple-ios/release/libmihrab_prayer_mobile.a -headers dist/headers \
-            -library target/aarch64-apple-ios-sim/release/libmihrab_prayer_mobile.a -headers dist/headers \
-            -library target/aarch64-apple-darwin/release/libmihrab_prayer_mobile.a -headers dist/headers \
-            -output dist/MihrabPrayerFFI.xcframework
+          swiftc -O -module-name MihrabCheck -I dist/MihrabPrayerFFI.xcframework/macos-arm64/Headers \
+            dist/swift/mihrab_prayer_mobile.swift dist/swift/MihrabAdhan.swift tests/swift_check.swift \
+            -L target/release -lmihrab_prayer_mobile -o swift_check
+          LD_LIBRARY_PATH=target/release ./swift_check
+      - name: Compare the layout with the package Xcode built for 1.2.2
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.2.2 -p mihrab-prayer-swift-xcframework.zip -D old && unzip -q old/*.zip -d old
+          find old -type f | sort; find bindings/mobile/dist -type f | sort
+          python3 - <<'PY'
+          import plistlib, glob
+          a, b = (plistlib.load(open(glob.glob(p)[0], "rb")) for p in ("old/MihrabPrayerFFI.xcframework/Info.plist", "bindings/mobile/dist/MihrabPrayerFFI.xcframework/Info.plist"))
+          for d in (a, b): d["AvailableLibraries"].sort(key=lambda e: e["LibraryIdentifier"])
+          print(a); print(b); assert a == b, "Info.plist differs from Xcode's"
+          PY
+      - name: Package
+        working-directory: bindings/mobile
+        run: |
           cp ../../LICENSE ../../LICENSE_AR.md ../../NOTICE ../../TRADEMARKS.md dist/
-          cd dist && zip -r ../../mihrab-prayer-swift-xcframework.zip swift MihrabPrayerFFI.xcframework LICENSE LICENSE_AR.md NOTICE TRADEMARKS.md
+          cd dist && zip -qr ../../mihrab-prayer-swift-xcframework.zip swift MihrabPrayerFFI.xcframework LICENSE LICENSE_AR.md NOTICE TRADEMARKS.md
           python3 ../../../scripts/license.py verify ../../mihrab-prayer-swift-xcframework.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swift-xcframework
+          path: bindings/mihrab-prayer-swift-xcframework.zip
       - name: Upload Swift XCFramework bundle to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -314,7 +302,7 @@ jobs:
 
   publish-pubdev:
     name: Publish Dart/Flutter package to pub.dev
-    needs: test-rust
+    needs: [publish-pypi, build-pypi-macos, build-ffi-release, build-ffi-macos, build-android-kotlin, build-apple-swift]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
