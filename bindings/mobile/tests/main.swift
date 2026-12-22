@@ -74,7 +74,7 @@ do {
     let p = try e.prepare(location: berlin)
     check(e.isCurrent(prepared: p), "prepared is current")
     try e.setRules(rules: isna)
-    check(!e.isCurrent(prepared: p) && (try e.day(location: berlin, year: 2026, month: 6, day: 1)) == want, "setRules: new defaults, old prepared is a snapshot")
+    check(try !e.isCurrent(prepared: p) && e.day(location: berlin, year: 2026, month: 6, day: 1) == want, "setRules: new defaults, old prepared is a snapshot")
     let group = DispatchGroup()
     for _ in 0..<4 {
         DispatchQueue.global().async(group: group) { for _ in 0..<30 { _ = try? e.day(location: berlin, year: 2026, month: 6, day: 1) } }
