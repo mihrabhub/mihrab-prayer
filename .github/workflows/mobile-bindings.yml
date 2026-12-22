@@ -31,12 +31,12 @@ jobs:
             -L target/release -lmihrab_prayer_mobile -o swift_check
           DYLD_LIBRARY_PATH=target/release ./swift_check
 
-  swift-macos14:
-    name: Swift (macOS, macos-14 fallback)
+  swift-macos26:
+    name: Swift (macOS, macos-26 fallback)
     # Fallback: runs only when the macos-15 job did not succeed (e.g. no runner was assigned).
     needs: swift
     if: ${{ always() && needs.swift.result != 'success' }}
-    runs-on: macos-14
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

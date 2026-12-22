@@ -113,15 +113,15 @@ jobs:
           name: wheels-${{ matrix.os }}
           path: bindings/python/dist
 
-  publish-pypi-macos14:
-    name: Build Python wheel (macos-14 fallback)
+  publish-pypi-macos26:
+    name: Build Python wheel (macos-26 fallback)
     # Fallback: runs only when the macos-15 job did not succeed (e.g. no runner was assigned).
     needs: [test-rust, publish-pypi]
     if: ${{ always() && needs.test-rust.result == 'success' && needs.publish-pypi.result != 'success' && startsWith(github.ref, 'refs/tags/v') }}
     permissions:
       contents: read
       id-token: write
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -137,12 +137,12 @@ jobs:
         run: python scripts/license.py verify bindings/python/dist/*.whl
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-macos-14
+          name: wheels-macos-26
           path: bindings/python/dist
 
   upload-pypi:
     name: Upload Python wheels (PyPI)
-    needs: [publish-pypi, publish-pypi-macos14]
+    needs: [publish-pypi, publish-pypi-macos26]
     # Upload whatever wheels were built (a macOS runner may never start); skip-existing lets a later run add the rest.
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
@@ -192,12 +192,12 @@ jobs:
             NOTICE
             TRADEMARKS.md
 
-  build-ffi-release-macos14:
-    name: Build C/Dart FFI Binaries & GitHub Release (macos-14 fallback)
+  build-ffi-release-macos26:
+    name: Build C/Dart FFI Binaries & GitHub Release (macos-26 fallback)
     # Fallback: runs only when the macos-15 job did not succeed (e.g. no runner was assigned).
     needs: [test-rust, build-ffi-release]
     if: ${{ always() && needs.test-rust.result == 'success' && needs.build-ffi-release.result != 'success' && startsWith(github.ref, 'refs/tags/v') }}
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -272,12 +272,12 @@ jobs:
         with:
           files: bindings/mihrab-prayer-swift-xcframework.zip
 
-  build-apple-swift-macos14:
-    name: Build Swift / iOS & macOS XCFramework (macos-14 fallback)
+  build-apple-swift-macos26:
+    name: Build Swift / iOS & macOS XCFramework (macos-26 fallback)
     # Fallback: runs only when the macos-15 job did not succeed (e.g. no runner was assigned).
     needs: [test-rust, build-apple-swift]
     if: ${{ always() && needs.test-rust.result == 'success' && needs.build-apple-swift.result != 'success' && startsWith(github.ref, 'refs/tags/v') }}
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
