@@ -5,7 +5,14 @@
 //! cargo run --release --example regression_snapshot -- <out.jsonl>
 
 use chrono::{Datelike, NaiveDate};
-use mihrab_prayer::*;
+#[path = "shared/rules_2x.rs"]
+mod rules_2x;
+use mihrab_prayer::{
+    calculate_calibrated_json, calibrated_countries, calibrated_rules, is_calibrated_country, is_ramadan, qibla,
+    rules_version, solar_position, sun_horizontal, HighLatitudeRule, Location, MethodPreset, MidnightRule,
+    PrayerError, RoundingMode, Shafaq,
+};
+use rules_2x::{AsrMadhhab, CalculationMode, HorizonConfig, PrayerEngine, PrayerOffsets, Rules};
 use serde_json::{json, Value};
 use std::io::{BufWriter, Write};
 
@@ -253,7 +260,7 @@ fn main() {
     }
     for l in &all_locs {
         out.rec(format!("D_qibla|{}", loc_key(l)), res(qibla(l.latitude, l.longitude)));
-        out.rec(format!("D_astro|{}", loc_key(l)), res(calculate_astronomical_day(l, d("2026-04-05"), &base)));
+        out.rec(format!("D_astro|{}", loc_key(l)), res(PrayerEngine::new(base.clone()).day(l, d("2026-04-05"))));
         for ms in [0.0, 1_767_225_600_000.0, 1_782_000_000_000.0] {
             out.rec(format!("D_solar|{}|{}", loc_key(l), ms), json!(solar_position(ms, l.latitude, l.longitude)));
             out.rec(format!("D_sunh|{}|{}", loc_key(l), ms), json!(sun_horizontal(ms, l.latitude, l.longitude)));
@@ -268,7 +275,7 @@ fn main() {
     }
     out.rec("D_rules_version".into(), json!(rules_version()));
     out.rec("D_rules".into(), calibrated_rules().clone());
-    let day = cal.day(&calibrated_locs[0], d("2026-03-20")).unwrap();
+    let day = mihrab_prayer::PrayerEngine::default().day(&calibrated_locs[0], d("2026-03-20")).unwrap();
     for ms in [0i64, 1_773_990_000_000, 1_774_020_000_000, 1_774_060_000_000] {
         out.rec(format!("D_progress|{}", ms), json!(day.progress_at(ms)));
     }
@@ -287,7 +294,7 @@ fn main() {
             out.rec(format!("E|{}|{}", n, cn), res(PrayerEngine::new(c.clone()).day(l, d("2026-06-21"))));
         }
     }
-    let e = PrayerEngine::default();
+    let e = PrayerEngine::new(Rules::default());
     out.rec("E_range_rev".into(), res(e.range(&calibrated_locs[0], d("2026-02-01"), d("2026-01-01"))));
     out.rec("E_day_str_bad".into(), res(e.day_str(&calibrated_locs[0], "2026-02-30")));
     out.rec("E_bad_angle".into(), res(PrayerEngine::new(base.clone().with_fajr_angle(f64::NAN)).day(&extra_locs[4], d("2026-06-21"))));

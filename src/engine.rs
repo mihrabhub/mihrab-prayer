@@ -13,21 +13,19 @@ use std::sync::{Arc, RwLock};
 use crate::astronomy::{apply_rounding, PreparedAstronomical};
 use crate::authority::{self, PreparedAuthority};
 use crate::calibrated::{self, PreparedCalibrated};
+use crate::compare::Comparison;
 use crate::error::PrayerError;
-use crate::types::{
-    AuthorityPolicy, BatchDayResult, BatchScheduleResult, Rules, CalculationMode, Location,
-    MethodPreset, MidnightRule, PrayerDay, PrayerInstant, SunnahTimes,
-};
+use crate::rules::{Applied, Config, Method, MidnightRule, RoundingMode, RegionRule, Rules, Settings};
+use crate::types::{BatchDayResult, BatchScheduleResult, Location, Night, PrayerDay, PrayerInstant};
 
 const MIN_MS: f64 = 60_000.0;
 
 /// Prayer-time calculation engine: one engine computes, [`Rules`] are data given to it.
 ///
 /// The engine holds default rules ([`PrayerEngine::new`], [`PrayerEngine::default`]); change them at any
-/// time with [`set_rules`](Self::set_rules), also from another thread while it computes. Every entry point
-/// has a `_with` twin taking rules for that place, which fully replace the defaults for that call:
-/// [`prepare`](Self::prepare) / [`prepare_with`](Self::prepare_with), [`batch_day`](Self::batch_day) /
-/// [`batch_day_with`](Self::batch_day_with), and so on.
+/// time with [`set_rules`](Self::set_rules), also from another thread while it computes.
+/// [`prepare`](Self::prepare) and every batch also take a place with its own rules, which fully replace the
+/// defaults for it: see [`Place`].
 #[derive(Debug)]
 pub struct PrayerEngine {
     rules: RwLock<Arc<Rules>>,
@@ -46,6 +44,57 @@ impl Clone for PrayerEngine {
     }
 }
 
+/// A place to compute, with or without its own rules: a [`Location`] (the engine's default rules), or a pair of a
+/// location and [`Rules`], or `Option<Rules>` where `None` means the defaults. References work too.
+///
+/// ```
+/// use mihrab_prayer::{Location, MethodPreset, PrayerEngine, Rules};
+/// let engine = PrayerEngine::default();
+/// let paris = Location::new(48.8566, 2.3522, "Europe/Paris");
+/// let isna = Rules::using([MethodPreset::Isna.into()]);
+/// engine.prepare(&paris)?;
+/// engine.prepare((&paris, &isna))?;
+/// # Ok::<(), mihrab_prayer::PrayerError>(())
+/// ```
+pub trait Place {
+    /// The location.
+    fn location(&self) -> &Location;
+    /// Its own rules, or `None` for the engine's defaults.
+    fn rules(&self) -> Option<&Rules> {
+        None
+    }
+}
+
+impl Place for Location {
+    fn location(&self) -> &Location {
+        self
+    }
+}
+
+impl<P: Place + ?Sized> Place for &P {
+    fn location(&self) -> &Location {
+        (**self).location()
+    }
+    fn rules(&self) -> Option<&Rules> {
+        (**self).rules()
+    }
+}
+
+macro_rules! place_pair {
+    ($($pair:ty, $s:ident => $loc:expr, $rules:expr;)+) => { $(
+        impl Place for $pair {
+            fn location(&$s) -> &Location { $loc }
+            fn rules(&$s) -> Option<&Rules> { $rules }
+        }
+    )+ };
+}
+place_pair! {
+    (Location, Rules), self => &self.0, Some(&self.1);
+    (Location, Option<Rules>), self => &self.0, self.1.as_ref();
+    (&Location, &Rules), self => self.0, Some(self.1);
+    (&Location, Option<&Rules>), self => self.0, self.1;
+}
+
 #[derive(Debug, Clone)]
 enum PreparedInner {
     Calibrated(PreparedCalibrated),
@@ -55,41 +104,33 @@ enum PreparedInner {
 
 /// Pre-validated, pre-resolved prayer-time calculator bound to one [`Location`] and one set of [`Rules`].
 ///
-/// Construct once via [`PrayerEngine::prepare`] (or `prepare_with`) and reuse for any number of days,
+/// Construct once via [`PrayerEngine::prepare`] and reuse for any number of days,
 /// months, or years without re-parsing time zones, re-scanning city exceptions, or allocating JSON.
 /// It is a fixed snapshot: later [`PrayerEngine::set_rules`] calls do not change it; check with
 /// [`PrayerEngine::is_current`] and prepare again (cheap) when the rules changed.
 #[derive(Debug, Clone)]
 pub struct PreparedLocation {
     inner: PreparedInner,
-    config: Arc<Rules>,
+    location: Location,
+    rules: Arc<Rules>,
+    /// The rules' settings for this place's country.
+    settings: Settings,
+    method: Method,
 }
 
 impl PreparedLocation {
     /// Calculates prayer times for a single Gregorian `date` (`NaiveDate`).
     pub fn day(&self, date: NaiveDate) -> Result<PrayerDay, PrayerError> {
-        let mut day = self.compute_core_day(date)?;
-        if let (Some(n), Some(m), Some(ts)) = (
-            self.config.imsak_minutes,
-            day.fajr.minutes,
-            day.fajr.timestamp_ms,
-        ) {
-            let imsak_ts = ts - (n * MIN_MS).round() as i64;
-            // Fajr minus n minutes on the clock, unless the clock changed in between.
-            let zone = self.zone_for(date);
-            let shift_min = (zone.offset_secs_at(imsak_ts) - zone.offset_secs_at(ts)) as f64 / 60.0;
-            day.imsak = Some(PrayerInstant::at((m - n + shift_min).rem_euclid(1440.0), imsak_ts));
+        match &self.inner {
+            PreparedInner::Calibrated(c) => c.day(date),
+            PreparedInner::Astronomical(a) => a.day(date),
+            PreparedInner::Authority(a) => a.day(date),
         }
-        if self.config.include_sunnah {
-            day.sunnah = self.compute_sunnah_for_day(date, &day).ok();
-        }
-        Ok(day)
     }
 
     /// Convenience wrapper accepting a `"YYYY-MM-DD"` date string.
     pub fn day_str(&self, date: &str) -> Result<PrayerDay, PrayerError> {
-        let nd = NaiveDate::parse_from_str(date, "%Y-%m-%d")
-            .map_err(|e| PrayerError::InvalidDate(e.to_string()))?;
+        let nd = crate::types::parse_date(date)?;
         self.day(nd)
     }
 
@@ -139,24 +180,54 @@ impl PreparedLocation {
         Ok(out)
     }
 
-    /// Computes Sunnah night divisions (`middle_of_night` and `last_third_of_night`)
-    /// from `date`'s Maghrib to the following day's Fajr.
-    pub fn sunnah_times(&self, date: NaiveDate) -> Result<SunnahTimes, PrayerError> {
-        let today = self.compute_core_day(date)?;
-        self.compute_sunnah_for_day(date, &today)
+    /// The night that begins at `date`'s maghrib: its middle and its last third.
+    pub fn night(&self, date: NaiveDate) -> Result<Night, PrayerError> {
+        let today = self.day(date)?;
+        self.night_of(date, &today)
+    }
+
+    /// The night in progress at `now_ms` (Unix milliseconds), or the coming one during the day. After midnight
+    /// it is the night that began the evening before.
+    pub fn night_at(&self, now_ms: i64) -> Result<Night, PrayerError> {
+        let utc = chrono::DateTime::from_timestamp_millis(now_ms)
+            .ok_or_else(|| PrayerError::InvalidDate(format!("timestamp {now_ms}")))?;
+        let offset = self.zone_for(utc.date_naive()).offset_secs_at(now_ms);
+        let today = (utc.naive_utc() + chrono::Duration::seconds(offset)).date();
+        let yesterday = today.pred_opt().ok_or_else(|| PrayerError::InvalidDate("date underflow".into()))?;
+        // A night without a maghrib or a fajr (polar day) cannot be the one in progress.
+        if let Ok(n) = self.night(yesterday) {
+            if n.end.timestamp_ms.is_some_and(|end| now_ms < end) {
+                return Ok(n);
+            }
+        }
+        self.night(today)
+    }
+
+    /// Compares these times with a table: CSV text with the header
+    /// `date,fajr,sunrise,dhuhr,asr,maghrib,isha` (columns may be missing or in another order), dates as
+    /// `YYYY-MM-DD` and times as 24-hour `HH:MM`. Nothing is changed by it.
+    pub fn compare_csv(&self, csv: &str) -> Result<Comparison, PrayerError> {
+        crate::compare::compare(csv, |d| self.day(d))
     }
 
     /// The rules this place was prepared with.
     pub fn rules(&self) -> &Rules {
-        &self.config
+        &self.rules
     }
 
-    fn compute_core_day(&self, date: NaiveDate) -> Result<PrayerDay, PrayerError> {
-        match &self.inner {
-            PreparedInner::Calibrated(c) => c.day(date),
-            PreparedInner::Astronomical(a) => a.day(date),
-            PreparedInner::Authority(a) => a.day(date),
-        }
+    /// The place.
+    pub fn location(&self) -> &Location {
+        &self.location
+    }
+
+    /// The same place prepared with other rules; this one does not change.
+    pub fn with_rules(&self, rules: &Rules) -> Result<Self, PrayerError> {
+        prepare_resolved(&self.location, Arc::new(rules.clone()))
+    }
+
+    /// The rule in effect here: the method that covers the place, with your settings applied.
+    pub fn applied(&self) -> Applied {
+        applied_place(&self.location, self.method, &self.settings)
     }
 
     fn zone_for(&self, date: NaiveDate) -> &crate::tz::Zone {
@@ -167,24 +238,21 @@ impl PreparedLocation {
         }
     }
 
-    fn compute_sunnah_for_day(
-        &self,
-        date: NaiveDate,
-        today: &PrayerDay,
-    ) -> Result<SunnahTimes, PrayerError> {
+    fn night_of(&self, date: NaiveDate, today: &PrayerDay) -> Result<Night, PrayerError> {
         let next_date = date
             .succ_opt()
             .ok_or_else(|| PrayerError::InvalidDate("date overflow".into()))?;
-        let tomorrow = self.compute_core_day(next_date)?;
+        let tomorrow = self.day(next_date)?;
 
-        let end = match self.config.midnight_rule {
-            MidnightRule::MaghribToFajr => tomorrow.fajr.timestamp_ms,
-            MidnightRule::MaghribToSunrise => tomorrow.sunrise.timestamp_ms,
+        let end = match self.settings.midnight_rule.unwrap_or_default() {
+            MidnightRule::MaghribToFajr => tomorrow.fajr,
+            MidnightRule::MaghribToSunrise => tomorrow.sunrise,
         };
+        let rounding = self.settings.rounding.values()[5].unwrap_or(RoundingMode::Nearest);
         let (Some(mg_ts), Some(mg_min), Some(fj_ts)) = (
             today.maghrib.timestamp_ms,
             today.maghrib.minutes,
-            end,
+            end.timestamp_ms,
         ) else {
             return Err(PrayerError::Internal(
                 "cannot compute the night without maghrib and the next day's fajr or sunrise".into(),
@@ -202,17 +270,21 @@ impl PreparedLocation {
             let shift_min = (zone.offset_secs_at(at_ts) - mg_off) as f64 / 60.0;
             // Round before wrapping to 0..1440, so rounding up to midnight never moves the instant a day back.
             let m_raw = mg_min + night_min * fraction + shift_min;
-            let m_round = apply_rounding(m_raw, self.config.rounding);
+            let m_round = apply_rounding(m_raw, rounding);
             let ts = (mg_ts as f64 + night_ms * fraction + (m_round - m_raw) * MIN_MS).round() as i64;
             // Rounding can carry the instant across a clock change (a gap at midnight, say).
             let carry_min = (zone.offset_secs_at(ts) - zone.offset_secs_at(at_ts)) as f64 / 60.0;
             PrayerInstant::at((m_round + carry_min).rem_euclid(1440.0), ts)
         };
 
-        Ok(SunnahTimes {
-            middle_of_night: build(0.5),
-            last_third_of_night: build(2.0 / 3.0),
-            night_duration_minutes: night_min,
+        Ok(Night {
+            date: today.date.clone(),
+            time_zone: today.time_zone.clone(),
+            start: today.maghrib.clone(),
+            middle: build(0.5),
+            last_third: build(2.0 / 3.0),
+            end,
+            duration_minutes: night_min,
         })
     }
 }
@@ -221,16 +293,6 @@ impl PrayerEngine {
     /// Creates an engine whose default rules are `rules`.
     pub fn new(rules: Rules) -> Self {
         Self { rules: RwLock::new(Arc::new(rules)) }
-    }
-
-    /// Creates an engine locked to Mihrab's calibrated country rules.
-    pub fn calibrated() -> Self {
-        Self::new(Rules::calibrated())
-    }
-
-    /// Creates an engine using a standard global [`MethodPreset`].
-    pub fn preset(preset: MethodPreset) -> Self {
-        Self::new(Rules::preset(preset))
     }
 
     /// A snapshot of the current default rules.
@@ -247,19 +309,15 @@ impl PrayerEngine {
 
     /// Whether `prepared` was prepared with rules equal to this engine's current default rules.
     pub fn is_current(&self, prepared: &PreparedLocation) -> bool {
-        *prepared.config == *self.rules()
+        *prepared.rules == *self.rules()
     }
 
-    /// Resolves and caches all rules, city exceptions, and time-zone data for `location` once, with the
-    /// engine's default rules.
-    pub fn prepare(&self, location: &Location) -> Result<PreparedLocation, PrayerError> {
-        prepare_resolved(location, self.rules())
+    /// Resolves and caches all rules, city exceptions, and time-zone data for a place once: `prepare(&location)`
+    /// with the engine's default rules, `prepare((&location, &rules))` with others.
+    pub fn prepare(&self, place: impl Place) -> Result<PreparedLocation, PrayerError> {
+        prepare_resolved(place.location(), own_or(&place, &self.rules()))
     }
 
-    /// Like [`prepare`](Self::prepare), with `rules` for this place instead of the defaults.
-    pub fn prepare_with(&self, location: &Location, rules: &Rules) -> Result<PreparedLocation, PrayerError> {
-        prepare_resolved(location, Arc::new(rules.clone()))
-    }
     /// Calculates prayer times for a single Gregorian `date` (`NaiveDate`).
     pub fn day(&self, location: &Location, date: NaiveDate) -> Result<PrayerDay, PrayerError> {
         self.prepare(location)?.day(date)
@@ -267,8 +325,7 @@ impl PrayerEngine {
 
     /// Convenience wrapper accepting a `"YYYY-MM-DD"` date string.
     pub fn day_str(&self, location: &Location, date: &str) -> Result<PrayerDay, PrayerError> {
-        let nd = NaiveDate::parse_from_str(date, "%Y-%m-%d")
-            .map_err(|e| PrayerError::InvalidDate(e.to_string()))?;
+        let nd = crate::types::parse_date(date)?;
         self.day(location, nd)
     }
 
@@ -297,67 +354,35 @@ impl PrayerEngine {
         self.prepare(location)?.range(start, end)
     }
 
-    /// Computes Sunnah night divisions (`middle_of_night` and `last_third_of_night`)
-    /// from `date`'s Maghrib to the following day's Fajr.
-    pub fn sunnah_times(
-        &self,
-        location: &Location,
-        date: NaiveDate,
-    ) -> Result<SunnahTimes, PrayerError> {
-        self.prepare(location)?.sunnah_times(date)
+    /// The night that begins at `date`'s maghrib: its middle and its last third.
+    pub fn night(&self, location: &Location, date: NaiveDate) -> Result<Night, PrayerError> {
+        self.prepare(location)?.night(date)
     }
 
-    /// The middle of the night after `date`'s maghrib, by [`Rules::midnight_rule`].
-    pub fn midnight(&self, location: &Location, date: NaiveDate) -> Result<PrayerInstant, PrayerError> {
-        Ok(self.sunnah_times(location, date)?.middle_of_night)
+    /// The night in progress at `now_ms` (Unix milliseconds), or the coming one during the day.
+    pub fn night_at(&self, location: &Location, now_ms: i64) -> Result<Night, PrayerError> {
+        self.prepare(location)?.night_at(now_ms)
     }
 
     /// Calculates prayer times for multiple cities on the same `date` (parallel when `parallel` feature is enabled).
-    pub fn batch_day(&self, locations: &[Location], date: NaiveDate) -> Vec<BatchDayResult> {
-        let rules = self.rules();
-        batch(locations, |loc| (loc, rules.clone()), |p| p.day(date), |location, result| BatchDayResult { location, result })
+    /// Each [`Place`] may have its own rules; an error stays with its place.
+    pub fn batch_day<P: Place + Sync>(&self, places: &[P], date: NaiveDate) -> Vec<BatchDayResult> {
+        batch(places, self.rules(), |p| p.day(date), |location, result| BatchDayResult { location, result })
     }
 
-    /// Calculates a full month's schedule for multiple cities at once (parallel when `parallel` feature is enabled).
-    pub fn batch_month(&self, locations: &[Location], year: i32, month: u32) -> Vec<BatchScheduleResult> {
-        let rules = self.rules();
-        batch(locations, |loc| (loc, rules.clone()), |p| p.month(year, month), sched)
+    /// Calculates a full month's schedule for multiple cities at once, like [`batch_day`](Self::batch_day).
+    pub fn batch_month<P: Place + Sync>(&self, places: &[P], year: i32, month: u32) -> Vec<BatchScheduleResult> {
+        batch(places, self.rules(), |p| p.month(year, month), sched)
     }
 
-    /// Calculates a full year's schedule for multiple cities at once (parallel when `parallel` feature is enabled).
-    pub fn batch_year(&self, locations: &[Location], year: i32) -> Vec<BatchScheduleResult> {
-        let rules = self.rules();
-        batch(locations, |loc| (loc, rules.clone()), |p| p.year(year), sched)
+    /// Calculates a full year's schedule for multiple cities at once, like [`batch_day`](Self::batch_day).
+    pub fn batch_year<P: Place + Sync>(&self, places: &[P], year: i32) -> Vec<BatchScheduleResult> {
+        batch(places, self.rules(), |p| p.year(year), sched)
     }
 
-    /// Calculates an inclusive date range `[start, end]` for multiple cities at once (parallel when `parallel` feature is enabled).
-    pub fn batch_range(&self, locations: &[Location], start: NaiveDate, end: NaiveDate) -> Vec<BatchScheduleResult> {
-        let rules = self.rules();
-        batch(locations, |loc| (loc, rules.clone()), |p| p.range(start, end), sched)
-    }
-
-    /// Like [`batch_day`](Self::batch_day), each place with its own rules (`None`: the engine's defaults).
-    pub fn batch_day_with(&self, places: &[(&Location, Option<&Rules>)], date: NaiveDate) -> Vec<BatchDayResult> {
-        let rules = self.rules();
-        batch(places, |p| place(p, &rules), |p| p.day(date), |location, result| BatchDayResult { location, result })
-    }
-
-    /// Like [`batch_month`](Self::batch_month), each place with its own rules (`None`: the engine's defaults).
-    pub fn batch_month_with(&self, places: &[(&Location, Option<&Rules>)], year: i32, month: u32) -> Vec<BatchScheduleResult> {
-        let rules = self.rules();
-        batch(places, |p| place(p, &rules), |p| p.month(year, month), sched)
-    }
-
-    /// Like [`batch_year`](Self::batch_year), each place with its own rules (`None`: the engine's defaults).
-    pub fn batch_year_with(&self, places: &[(&Location, Option<&Rules>)], year: i32) -> Vec<BatchScheduleResult> {
-        let rules = self.rules();
-        batch(places, |p| place(p, &rules), |p| p.year(year), sched)
-    }
-
-    /// Like [`batch_range`](Self::batch_range), each place with its own rules (`None`: the engine's defaults).
-    pub fn batch_range_with(&self, places: &[(&Location, Option<&Rules>)], start: NaiveDate, end: NaiveDate) -> Vec<BatchScheduleResult> {
-        let rules = self.rules();
-        batch(places, |p| place(p, &rules), |p| p.range(start, end), sched)
+    /// Calculates an inclusive date range `[start, end]` for multiple cities at once, like [`batch_day`](Self::batch_day).
+    pub fn batch_range<P: Place + Sync>(&self, places: &[P], start: NaiveDate, end: NaiveDate) -> Vec<BatchScheduleResult> {
+        batch(places, self.rules(), |p| p.range(start, end), sched)
     }
 }
 
@@ -365,14 +390,14 @@ fn sched(location: Location, result: Result<Vec<PrayerDay>, PrayerError>) -> Bat
     BatchScheduleResult { location, result }
 }
 
-fn place<'a>(p: &(&'a Location, Option<&Rules>), defaults: &Arc<Rules>) -> (&'a Location, Arc<Rules>) {
-    (p.0, p.1.map_or_else(|| defaults.clone(), |r| Arc::new(r.clone())))
+fn own_or(place: &impl Place, defaults: &Arc<Rules>) -> Arc<Rules> {
+    place.rules().map_or_else(|| defaults.clone(), |r| Arc::new(r.clone()))
 }
 
 /// Runs one computation per item (in parallel with the `parallel` feature), each prepared once.
-fn batch<I: Sync, T: Send, R: Send>(
-    items: &[I],
-    resolve: impl Fn(&I) -> (&Location, Arc<Rules>) + Sync + Send,
+fn batch<P: Place + Sync, T: Send, R: Send>(
+    items: &[P],
+    defaults: Arc<Rules>,
     compute: impl Fn(&PreparedLocation) -> Result<T, PrayerError> + Sync + Send,
     wrap: impl Fn(Location, Result<T, PrayerError>) -> R + Sync + Send,
 ) -> Vec<R> {
@@ -381,73 +406,133 @@ fn batch<I: Sync, T: Send, R: Send>(
     #[cfg(not(feature = "parallel"))]
     let iter = items.iter();
     iter.map(|item| {
-        let (loc, rules) = resolve(item);
-        wrap(loc.clone(), prepare_resolved(loc, rules).and_then(|p| compute(&p)))
+        let loc = item.location();
+        wrap(loc.clone(), prepare_resolved(loc, own_or(item, &defaults)).and_then(|p| compute(&p)))
     })
     .collect()
 }
 
-/// The one place that decides how a location is computed (used by `prepare`, `prepare_with` and every
-/// batch): `Only(id)` → `CalibratedOnly` → `AstronomicalOnly` → `Auto` (calibrated → official authority
-/// when authorities are `Auto` → configured method).
+/// The first method that covers the place, authorities resolved to one.
+fn choose(methods: &[Method], cc: Option<&str>, lat: f64, lng: f64) -> Result<Method, PrayerError> {
+    methods
+        .iter()
+        .find_map(|m| match (*m, cc) {
+            (Method::Preset(_), _) => Some(*m),
+            (Method::Calibrated, Some(cc)) => calibrated::is_calibrated_country(cc).then_some(*m),
+            (Method::LocalAuthority, Some(cc)) => authority::default_for_location(cc, lat, lng).map(Method::Authority),
+            (Method::Authority(id), Some(cc)) => authority::covers_location(id, cc, lat, lng).then_some(*m),
+            _ => None,
+        })
+        .ok_or_else(|| not_covered(methods, cc))
+}
+
+fn not_covered(methods: &[Method], cc: Option<&str>) -> PrayerError {
+    PrayerError::NotCovered {
+        country: cc.unwrap_or_default().to_owned(),
+        methods: methods.iter().map(|m| m.as_str().to_owned()).collect(),
+    }
+}
+
+/// The one place that decides how a location is computed (used by `prepare` and every batch).
 fn prepare_resolved(location: &Location, rules: Arc<Rules>) -> Result<PreparedLocation, PrayerError> {
     location.validate()?;
     rules.validate()?;
-
-    let cc = location
-        .country_code
-        .as_deref()
-        .map(|s| s.trim().to_ascii_uppercase())
-        .filter(|s| !s.is_empty());
-
-    let can_calibrate = cc
-        .as_deref()
-        .map(calibrated::is_calibrated_country)
-        .unwrap_or(false);
-
-    let authority = |id: &'static str, code: &str| -> Result<PreparedInner, PrayerError> {
-        Ok(PreparedInner::Authority(PreparedAuthority::new(
-            id, code, location.latitude, location.longitude, &location.time_zone,
-        )?))
-    };
-    if let AuthorityPolicy::Only(want) = &rules.authorities {
-        let code = cc.clone().ok_or_else(|| PrayerError::UnsupportedCountry(String::new()))?;
-        let id = authority::ids()
-            .into_iter()
-            .find(|i| i.eq_ignore_ascii_case(want.trim()))
-            .ok_or_else(|| PrayerError::InvalidParameter(format!("unknown authority {want:?}")))?;
-        return Ok(PreparedLocation { inner: authority(id, &code)?, config: rules });
-    }
-    let chain_authority = match (&rules.authorities, rules.mode, cc.as_deref()) {
-        (AuthorityPolicy::Auto, CalculationMode::Auto, Some(code)) if !can_calibrate => {
-            authority::default_for_location(code, location.latitude, location.longitude)
+    let cc = location.country();
+    let (methods, settings) = rules.for_country(cc.as_deref());
+    let method = choose(methods, cc.as_deref(), location.latitude, location.longitude)?;
+    let inner = match (method, cc.as_deref()) {
+        (Method::Calibrated, Some(cc)) => PreparedInner::Calibrated(PreparedCalibrated::new(location, cc, &settings)?),
+        (Method::Authority(id), Some(cc)) => PreparedInner::Authority(PreparedAuthority::new(id, cc, location, &settings)?),
+        (Method::Preset(p), _) => {
+            PreparedInner::Astronomical(PreparedAstronomical::new(location, Config::preset(p).apply(&settings))?)
         }
-        _ => None,
+        _ => return Err(not_covered(methods, cc.as_deref())),
     };
-    if let (Some(id), Some(code)) = (chain_authority, cc.as_deref()) {
-        return Ok(PreparedLocation { inner: authority(id, code)?, config: rules });
+    Ok(PreparedLocation { inner, location: location.clone(), rules, settings, method })
+}
+
+fn applied_preset(p: crate::rules::MethodPreset, cc: Option<&str>, s: &Settings) -> Applied {
+    Applied::from_config(p.as_str(), cc, &Config::preset(p).apply(s), s)
+}
+
+fn applied_place(loc: &Location, method: Method, s: &Settings) -> Applied {
+    let cc = loc.country();
+    let code = cc.as_deref().unwrap_or_default();
+    match method {
+        Method::Calibrated => calibrated::applied_place(loc, code, s),
+        Method::Authority(id) => authority::applied(id, code, Some((loc.latitude, loc.longitude)), s)
+            .expect("the method was chosen because it covers the place"),
+        Method::Preset(p) => applied_preset(p, cc.as_deref(), s),
+        Method::LocalAuthority => unreachable!("resolved to one authority"),
+    }
+}
+
+impl Rules {
+    /// The rule in effect at a place, without computing any time.
+    pub fn resolve(&self, location: &Location) -> Result<Applied, PrayerError> {
+        location.validate()?;
+        self.validate()?;
+        let cc = location.country();
+        let (methods, settings) = self.for_country(cc.as_deref());
+        let method = choose(methods, cc.as_deref(), location.latitude, location.longitude)?;
+        Ok(applied_place(location, method, &settings))
     }
 
-    let inner = match rules.mode {
-        CalculationMode::CalibratedOnly => {
-            let code = cc.ok_or_else(|| PrayerError::UnsupportedCountry(String::new()))?;
-            if !calibrated::is_calibrated_country(&code) {
-                return Err(PrayerError::UnsupportedCountry(code));
+    /// The rule in effect in a country (two-letter code), with every region whose rule differs in
+    /// [`Applied::exceptions`].
+    pub fn resolve_country(&self, country_code: &str) -> Result<Applied, PrayerError> {
+        self.validate()?;
+        let cc = country_code.trim().to_ascii_uppercase();
+        crate::rules::check_country_code(&cc)?;
+        let (methods, settings) = self.for_country(Some(&cc));
+        let mut regional: Vec<&'static str> = Vec::new();
+        for m in methods {
+            let mut found = match *m {
+                Method::Preset(p) => applied_preset(p, Some(&cc), &settings),
+                Method::Calibrated if calibrated::is_calibrated_country(&cc) => calibrated::applied_country(&cc, &settings),
+                Method::Calibrated => continue,
+                Method::LocalAuthority => {
+                    regional.extend(authority::regional_officials(&cc));
+                    match authority::default_for_country(&cc).and_then(|id| authority::applied(id, &cc, None, &settings)) {
+                        Some(a) => a,
+                        None => continue,
+                    }
+                }
+                Method::Authority(id) => {
+                    if !authority::regions(id, &cc).is_empty() {
+                        regional.push(id);
+                        continue;
+                    }
+                    match authority::applied(id, &cc, None, &settings) {
+                        Some(a) => a,
+                        None => continue,
+                    }
+                }
+            };
+            let mut own: Vec<RegionRule> = Vec::new();
+            for id in regional {
+                let Some(there) = authority::applied(id, &cc, None, &settings) else { continue };
+                let changes = found.changes_to(&there);
+                own.extend(authority::regions(id, &cc).into_iter().map(|name| RegionRule {
+                    name,
+                    name_ar: None,
+                    method: Some(id.to_owned()),
+                    changes: changes.clone(),
+                }));
+                own.extend(there.exceptions);
             }
-            PreparedInner::Calibrated(PreparedCalibrated::new(location, &code, &rules)?)
+            own.append(&mut found.exceptions);
+            found.exceptions = own;
+            return Ok(found);
         }
-        CalculationMode::Auto if can_calibrate => PreparedInner::Calibrated(
-            PreparedCalibrated::new(location, cc.as_deref().unwrap(), &rules)?,
-        ),
-        CalculationMode::Auto | CalculationMode::AstronomicalOnly => {
-            PreparedInner::Astronomical(PreparedAstronomical::new(location, &rules)?)
+        if let Some(id) = regional.first() {
+            return Err(PrayerError::InvalidParameter(format!(
+                "in {cc}, {id} covers only {}: resolve a place there, or add a method that covers every place at the end of use",
+                authority::regions(id, &cc).join(", ")
+            )));
         }
-    };
-
-    Ok(PreparedLocation {
-        inner,
-        config: rules,
-    })
+        Err(not_covered(methods, Some(&cc)))
+    }
 }
 
 /// Low-level JSON entry point for WASM / FFI bindings.

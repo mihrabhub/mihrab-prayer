@@ -74,7 +74,8 @@ Rules(preset="karachi", asr_madhhab="shafii", high_latitude="none", rounding="ne
 | | `prepareWith`, `batch*With(listOf(MobilePlace(location, rules)))`, `setRules`, `isCurrent` |
 | | `day.source`, `day.authority`; presets `JAKIM`, `KEMENAG`, `TUNISIA`, `ALGERIA`, `MOROCCO`, `PORTUGAL`, `JORDAN` |
 
-`MobilePrayerEngine.calibrated()` and the `adhan` drop-ins (`MihrabAdhan.kt`, `MihrabAdhan.swift`) are unchanged.
+`MobilePrayerEngine.calibrated()` is unchanged. The `adhan` drop-ins (`mihrab_prayer.adhan`, `MihrabAdhan.kt`,
+`MihrabAdhan.swift`) were removed after 2.0.0.
 
 ## Official authorities (new, off by default)
 

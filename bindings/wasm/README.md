@@ -22,68 +22,94 @@ npm install mihrab-prayer
 ## Quick Start
 
 ```ts
-import {
-  calculateDay,
-  calculateMonth,
-  calculateYear,
-  batchDay,
-  qibla,
-  calibratedCountries,
-} from "mihrab-prayer";
+import { PrayerEngine, byMonth, imsak } from "mihrab-prayer";
 
-const jakarta = {
-  latitude: -6.2088,
-  longitude: 106.8456,
-  time_zone: "Asia/Jakarta",
-  country_code: "ID",
-  city_name: "Jakarta",
-  elevation_m: 8.0,
-};
-const berlin = { latitude: 52.52, longitude: 13.405, time_zone: "Europe/Berlin", country_code: "DE" };
+const jakarta = { latitude: -6.2088, longitude: 106.8456, time_zone: "Asia/Jakarta", country_code: "ID" };
 
-// Single day with the default rules (calibrated for ID)
-const day = calculateDay(jakarta, "2026-12-15", null);
-console.log(day.fajr.time24, day.maghrib.time24, day.isha.time24);
+const engine = new PrayerEngine();        // calibrated countries by their official rule, Muslim World League elsewhere
+const day = engine.day(jakarta, "2026-12-15");
+console.log(day.fajr.time24, day.maghrib.time24);
+new Date(day.isha.timestamp_ms!);         // the instant; null where the sun gives no time
+imsak(day, 10).time24;                    // 10 minutes before fajr
 
-// Full month or full year
-const december = calculateMonth(jakarta, 2026, 12, null);
-const year2026 = calculateYear(jakarta, 2026, null);
-
-// Rules: a preset as the base, then only what you change
-const isna = { preset: "isna", asr_madhhab: "hanafi", offsets: { fajr: 2 } };
-const berlinDay = calculateDay(berlin, "2026-12-15", isna);
-
-// Several cities at once; a city may carry its own rules
-const both = batchDay([jakarta, { ...berlin, rules: isna }], "2026-12-15", null);
-
-// Qibla bearing (degrees) & distance to Kaaba (km)
-const q = qibla(34.0209, -6.8416);
-
-// All 23 calibrated ISO-3166-1 alpha-2 country codes
-console.log(calibratedCountries());
+const calc = engine.prepare(jakarta);     // prepare once, compute many days
+const months = byMonth(calc.year(2026));
+const night = calc.nightAt(new Date());   // the night in progress, or the coming one
+console.log(night.middle.time24, night.last_third.time24);
 ```
+
+An imsak time takes the minutes you choose, from 0 to 20 before fajr. It is for products that show such a time; the
+fast begins at fajr.
 
 ## Rules
 
-The last argument of every function is the rules: `null` for the defaults (calibrated where available, MWL
-elsewhere), or an object. `"preset"` is the base and every other key overrides it; nested objects change only the
-keys they name. Keys: `mode` (`"auto"`, `"calibrated_only"`, `"astronomical_only"`), `preset`, `fajr_angle`,
-`isha_angle`, `isha_interval_min`, `ramadan_isha_interval_min`, `asr_madhhab`, `high_latitude`, `rounding`,
-`offsets`, `precaution`, `horizon`, `elevation_enabled`, `twilight`, `shafaq`, `midnight_rule`, `imsak_minutes`,
-`include_sunnah`, `authorities`.
-
-**Official authorities.** Besides the 23 calibrated countries, some authorities have their own model: `diyanet`
-(Türkiye, and its rule extended to cities worldwide), `dum-rt` (Tatarstan) and `takvim-izbih` (Bosnia and
-Herzegovina, Sandžak). They are off by default; `authorities: "auto"` uses the place's official body where there is
-one, and `authorities: "diyanet"` asks for one by name. `day.source` says who computed the day:
+Rules are a plain object, so `JSON.stringify` stores them. TypeScript checks every name and value.
 
 ```ts
-const kazan = { latitude: 55.7963, longitude: 49.1088, time_zone: "Europe/Moscow", country_code: "RU" };
-calculateDay(kazan, "2026-12-15", { authorities: "auto" }).source;   // { Authority: { id: "dum-rt" } }
+import { Madhhab, Method, changeRules, resolveRules, type Rules } from "mihrab-prayer";
+
+const rules: Rules = {
+  use: [Method.CALIBRATED, Method.LOCAL_AUTHORITY, Method.MWL],
+  asr: Madhhab.HANAFI,                    // the constants are plain text: "hanafi" works too
+  offsets: { fajr: 2 },
+  countries: [{ code: "FR", use: "france" }],
+};
+engine.setRules(rules);
+
+const later = changeRules(rules, { isha_interval: 90, asr: null });   // null takes a setting out
+
+// The rule in effect at a place or in a country, and the regions where it differs
+calc.applied;
+resolveRules(rules, "YE").exceptions.map((region) => region.name);
 ```
 
-Upgrading from 1.x: the last argument was named `config`; it is now the rules, with the same keys plus `preset`
-and `authorities`.
+**What you set is applied everywhere**, official rules included, and changes nothing else; what you leave out comes from
+the method. Without any setting the calibrated countries use their official rule and other places the Muslim World
+League's method. Only input without a meaning is refused: an unknown name, an empty list, an angle outside 8 to 24, an
+angle and an interval together.
+
+| Setting | What it does |
+|---|---|
+| `use` | A method, or several in order: the first that covers the place computes it. Default: `calibrated`, then `mwl` |
+| `countries` | The same settings for some countries only |
+| `fajr_angle` `isha_angle` | Degrees of the sun below the horizon (8 to 24) |
+| `isha_interval` | Isha this many minutes after maghrib, all year, instead of an angle |
+| `ramadan_isha_interval` | The same in Ramadan only |
+| `maghrib_angle` | Degrees at maghrib, instead of sunset |
+| `asr` | `shafii`, `maliki`, `hanbali` (one shadow length), `hanafi` (two), or your own length (0.5 to 3) |
+| `high_latitude` | Where the sun does not reach the angle: `angle_based`, `one_seventh`, `middle_of_the_night`, `nearest_latitude`, `none` |
+| `rounding` | `nearest`, `ceil`, `floor`, `none` (keeps the seconds), for all prayers or some |
+| `offsets` | Your minutes, for all prayers or some; always added |
+| `method_offsets` | `false` leaves out the method's own minutes |
+| `elevation` `elevation_on_twilight` `elevation_coeff` | Whether and how height counts |
+| `sunrise_dip` `sunset_dip` | Degrees of the sun's centre below the horizon at sunrise and sunset |
+| `shafaq` | Twilight in the `moonsighting` method: `general`, `ahmer`, `abyad` |
+| `midnight_rule` | Where the night ends: `maghrib_to_fajr`, `maghrib_to_sunrise` |
+
+**Methods.** `calibrated` is the official rule of the 23 calibrated countries. `local_authority` is the official body of
+the place where it has a model of its own: `diyanet` (Türkiye), `dum-rt` (Tatarstan), `takvim-izbih` (Bosnia and
+Herzegovina, Sandžak). Each of the three can also be named; `diyanet` then covers cities worldwide. The others are
+fixed angles and work everywhere: `mwl`, `isna`, `egypt`, `umm_al_qura`, `karachi`, `dubai`, `qatar`, `kuwait`,
+`singapore`, `turkey_diyanet`, `moonsighting`, `gulf`, `france`, `russia`, `jakim`, `kemenag`, `tunisia`, `algeria`,
+`morocco`, `portugal`, `jordan`. They must therefore come last in the list.
+
+### Rules per place, many places at once
+
+```ts
+const berlin = { latitude: 52.52, longitude: 13.405, time_zone: "Europe/Berlin", country_code: "DE" };
+const isna: Rules = { use: "isna", asr: "hanafi" };
+
+engine.prepare(berlin, isna).day("2026-12-15");                    // rules for one place
+engine.batchDay([jakarta, [berlin, isna]], "2026-12-15");          // also batchMonth, batchYear, batchRange
+engine.isCurrent(calc);                                            // false: the rules changed since
+```
+
+Rules given for a place replace the engine's entirely. A prepared place keeps the rules it was prepared with.
+
+Also: `calc.compare(csv)` measures the times against a published table, `methods()`, `qibla(lat, lng)`,
+`solarPosition(moment, lat, lng)`, `calibratedCountries()`. Wrong input throws an `Error` that says what is wrong.
+
+Upgrading from 2.x: see [MIGRATION-3.0.md](https://github.com/mihrabhub/mihrab-prayer/blob/main/docs/MIGRATION-3.0.md).
 
 ## License
 

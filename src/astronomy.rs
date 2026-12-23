@@ -10,10 +10,8 @@ use crate::tz::{Local, Zone};
 use crate::calibrated;
 use crate::error::PrayerError;
 use crate::ramadan;
-use crate::types::{
-    AsrMadhhab, Rules, CalculationSource, HighLatitudeRule, Location, PrayerDay,
-    PrayerInstant, QiblaInfo, RoundingMode, Shafaq, SolarPosition, TwilightModel,
-};
+use crate::rules::{Config, HighLatitudeRule, RoundingMode, Shafaq};
+use crate::types::{CalculationSource, Location, PrayerDay, PrayerInstant, QiblaInfo, SolarPosition};
 
 const RAD: f64 = std::f64::consts::PI / 180.0;
 const MIN_MS: f64 = 60_000.0;
@@ -215,21 +213,21 @@ pub(crate) struct PreparedAstronomical {
     time_zone: String,
     sunrise_alt: f64,
     sunset_alt: f64,
+    /// Maghrib's own angle, when it is not sunset.
+    maghrib_alt: Option<f64>,
     fajr_alt: f64,
     isha_alt: f64,
     shadow: f64,
-    total_off: crate::types::PrayerOffsets,
-    config: Rules,
+    total_off: [f64; 6],
+    config: Config,
 }
 
 impl PreparedAstronomical {
-    pub(crate) fn new(loc: &Location, config: &Rules) -> Result<Self, PrayerError> {
-        loc.validate()?;
-        config.validate()?;
+    pub(crate) fn new(loc: &Location, config: Config) -> Result<Self, PrayerError> {
         let tz = Zone::parse(&loc.time_zone)
             .ok_or_else(|| PrayerError::InvalidTimeZone(loc.time_zone.clone()))?;
-        let elev_dip = config.horizon.elevation_dip(loc.elevation_m);
-        let twilight_dip = if config.horizon.apply_elevation_to_twilight {
+        let elev_dip = config.elevation_dip(loc.elevation_m);
+        let twilight_dip = if config.elevation_on_twilight {
             elev_dip
         } else {
             0.0
@@ -239,16 +237,14 @@ impl PreparedAstronomical {
             lng: loc.longitude,
             tz,
             time_zone: loc.time_zone.clone(),
-            sunrise_alt: -(config.horizon.sunrise_dip_deg + elev_dip),
-            sunset_alt: -(config.horizon.sunset_dip_deg + elev_dip),
+            sunrise_alt: -(config.sunrise_dip + elev_dip),
+            sunset_alt: -(config.sunset_dip + elev_dip),
+            maghrib_alt: config.maghrib_angle.map(|a| -a),
             fajr_alt: -(config.fajr_angle + twilight_dip),
             isha_alt: -(config.isha_angle + twilight_dip),
-            shadow: match config.asr_madhhab {
-                AsrMadhhab::Shafii => 1.0,
-                AsrMadhhab::Hanafi => 2.0,
-            },
-            total_off: config.precaution.add(config.offsets),
-            config: config.clone(),
+            shadow: config.shadow,
+            total_off: std::array::from_fn(|i| config.method_offsets[i] + config.offsets[i]),
+            config,
         })
     }
 
@@ -270,15 +266,20 @@ impl PreparedAstronomical {
         // when the calendar day holds no crossing the search goes on to the solar midnight.
         let sunrise_raw = solve_altitude(mid, lat, lng, self.sunrise_alt, (noon - 720.0).max(0.0), noon, true)
             .or_else(|| solve_altitude(mid, lat, lng, self.sunrise_alt, noon - 720.0, noon, true));
-        let maghrib_raw = solve_altitude(mid, lat, lng, self.sunset_alt, noon, (noon + 720.0).min(1440.0), false)
+        let sunset_raw = solve_altitude(mid, lat, lng, self.sunset_alt, noon, (noon + 720.0).min(1440.0), false)
             .or_else(|| solve_altitude(mid, lat, lng, self.sunset_alt, noon, noon + 720.0, false));
+        // With its own angle maghrib comes after sunset; the night is still counted from sunset.
+        let maghrib_raw = match self.maghrib_alt {
+            None => sunset_raw,
+            Some(alt) => solve_altitude(mid, lat, lng, alt, sunset_raw.unwrap_or(noon), noon + 720.0, false),
+        };
 
         // Asr altitude from solar declination at local solar noon.
         let (_, dec_noon, _) = calibrated::horizontal(mid + noon * MIN_MS, lat, lng);
         let asr_alt = (1.0 / (self.shadow + ((lat - dec_noon).abs() * RAD).tan())).atan() / RAD;
-        let asr_raw = solve_altitude(mid, lat, lng, asr_alt, noon, maghrib_raw.unwrap_or(1380.0), false);
+        let asr_raw = solve_altitude(mid, lat, lng, asr_alt, noon, sunset_raw.unwrap_or(1380.0), false);
 
-        let msc = config.twilight == TwilightModel::MoonsightingCommittee;
+        let msc = config.moonsighting;
         let needs_night = matches!(
             config.high_latitude,
             HighLatitudeRule::MiddleOfTheNight
@@ -293,7 +294,7 @@ impl PreparedAstronomical {
                 (Some(s), Some(e)) if e > s => e - s,
                 _ => 720.0,
             };
-            (night(prev_sunset, sunrise_raw), night(maghrib_raw, next_sunrise))
+            (night(prev_sunset, sunrise_raw), night(sunset_raw, next_sunrise))
         } else {
             (720.0, 720.0)
         };
@@ -334,24 +335,25 @@ impl PreparedAstronomical {
             }
         }
 
+        let isha_off = self.total_off[5] + if is_ramadan { config.ramadan_isha_shift } else { 0.0 };
         let active_interval = if is_ramadan {
-            config.ramadan_isha_interval_min.or(config.isha_interval_min)
+            config.ramadan_isha_interval.or(config.isha_interval)
         } else {
-            config.isha_interval_min
+            config.isha_interval
         };
 
         let mut isha_raw = match active_interval {
             Some(mins) => maghrib_raw.map(|m| m + mins),
             None if msc => {
                 if lat >= 55.0 {
-                    maghrib_raw.map(|mg| mg + evening_night / 7.0)
+                    sunset_raw.map(|mg| mg + evening_night / 7.0)
                 } else {
-                    solve_altitude(mid, lat, lng, self.isha_alt, maghrib_raw.unwrap_or(noon), noon + 720.0, false)
+                    solve_altitude(mid, lat, lng, self.isha_alt, sunset_raw.unwrap_or(noon), noon + 720.0, false)
                 }
             }
             None => {
-                let mut i = solve_altitude(mid, lat, lng, self.isha_alt, maghrib_raw.unwrap_or(noon), noon + 720.0, false);
-                if let (Some(p), Some(mg)) = (portion(config.isha_angle, evening_night), maghrib_raw) {
+                let mut i = solve_altitude(mid, lat, lng, self.isha_alt, sunset_raw.unwrap_or(noon), noon + 720.0, false);
+                if let (Some(p), Some(mg)) = (portion(config.isha_angle, evening_night), sunset_raw) {
                     if i.map_or(true, |iv| iv - mg > p) {
                         i = Some(mg + p);
                     }
@@ -364,7 +366,7 @@ impl PreparedAstronomical {
             }
         };
         if msc && active_interval.is_none() {
-            if let Some(mg) = maghrib_raw {
+            if let Some(mg) = sunset_raw {
                 let safe = mg + msc_evening_minutes(lat, date, config.shafaq);
                 isha_raw = Some(match isha_raw {
                     Some(i) if i <= safe && i > mg => i,
@@ -378,23 +380,12 @@ impl PreparedAstronomical {
             time_zone: self.time_zone.clone(),
             source: CalculationSource::Astronomical,
             is_ramadan,
-            imsak: None,
-            fajr: make_instant(mid, fajr_raw, self.total_off.fajr, config.rounding, &self.tz, mid_off),
-            sunrise: make_instant(mid, sunrise_raw, self.total_off.sunrise, config.rounding, &self.tz, mid_off),
-            dhuhr: make_instant(mid, Some(noon), self.total_off.dhuhr, config.rounding, &self.tz, mid_off),
-            asr: make_instant(mid, asr_raw, self.total_off.asr, config.rounding, &self.tz, mid_off),
-            maghrib: make_instant(mid, maghrib_raw, self.total_off.maghrib, config.rounding, &self.tz, mid_off),
-            isha: make_instant(mid, isha_raw, self.total_off.isha, config.rounding, &self.tz, mid_off),
-            sunnah: None,
+            fajr: make_instant(mid, fajr_raw, self.total_off[0], config.rounding[0], &self.tz, mid_off),
+            sunrise: make_instant(mid, sunrise_raw, self.total_off[1], config.rounding[1], &self.tz, mid_off),
+            dhuhr: make_instant(mid, Some(noon), self.total_off[2], config.rounding[2], &self.tz, mid_off),
+            asr: make_instant(mid, asr_raw, self.total_off[3], config.rounding[3], &self.tz, mid_off),
+            maghrib: make_instant(mid, maghrib_raw, self.total_off[4], config.rounding[4], &self.tz, mid_off),
+            isha: make_instant(mid, isha_raw, isha_off, config.rounding[5], &self.tz, mid_off),
         })
     }
-}
-
-/// Calculates a full day of prayer times using the pure astronomical solver with all `Rules` options.
-pub fn calculate_astronomical_day(
-    loc: &Location,
-    date: NaiveDate,
-    config: &Rules,
-) -> Result<PrayerDay, PrayerError> {
-    PreparedAstronomical::new(loc, config)?.day(date)
 }

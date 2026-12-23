@@ -7,12 +7,14 @@
 //! Prayer-time calculation library by **MihrabHub** (<https://mihrabhub.com>): the calibrated engine used by
 //! the Mihrab app, with an astronomical solver for places outside the calibrated countries.
 //!
-//! - [`PrayerEngine`] with a [`Rules`]: [`PrayerEngine::day`], [`PrayerEngine::month`],
+//! - [`Rules`]: the methods to use, in order, and your own settings, everywhere or per country.
+//! - [`PrayerEngine`]: [`PrayerEngine::day`], [`PrayerEngine::month`],
 //!   [`PrayerEngine::year`], [`PrayerEngine::range`], and the batch variants for several cities.
 //! - Calibrated rules for 23 countries (fitted against their official calendars); other places use the
 //!   astronomical solver with the method you choose.
-//! - Options: elevation, horizon dip, precaution minutes, offsets, high-latitude rule, rounding, Ramadan isha,
-//!   and the night thirds.
+//! - [`Rules::resolve`] and [`PreparedLocation::applied`] tell which rule is in effect;
+//!   [`PreparedLocation::compare_csv`] measures it against a published table.
+//! - The night's middle and last third ([`PreparedLocation::night`]) and an imsak time ([`PrayerDay::imsak`]).
 //! - [`solar_position`] and [`qibla`] (bearing and distance to the Kaaba).
 //! - C ABI and WebAssembly entry points taking and returning JSON (`include/mihrab_prayer.h`).
 //!
@@ -22,19 +24,24 @@
 //! `TRADEMARKS.md`. Showing "Powered by Mihrab Prayer - mihrabhub.com" with the times is not required, but we ask
 //! for it (see `NOTICE`).
 
+// Every public item is documented: `cargo test` does not compile otherwise.
+#![cfg_attr(test, deny(missing_docs))]
+
 mod astronomy;
 mod calibrated;
+mod compare;
 pub mod authority;
 mod engine;
 mod error;
 pub mod ffi;
 mod ramadan;
+mod rules;
 mod tz;
 mod types;
 
-pub use astronomy::{calculate_astronomical_day, qibla, solar_position};
+pub use astronomy::{qibla, solar_position};
 pub use engine::{
-    calculate_calibrated_json, calibrated_countries, is_calibrated_country, PrayerEngine,
+    calculate_calibrated_json, calibrated_countries, is_calibrated_country, Place, PrayerEngine,
     PreparedLocation,
 };
 pub use error::PrayerError;
@@ -70,12 +77,21 @@ pub fn calibrated_rules() -> &'static serde_json::Value {
 pub fn sun_horizontal(ms: f64, lat: f64, lng: f64) -> (f64, f64, f64) {
     calibrated::horizontal(ms, lat, lng)
 }
+/// Seconds that local time is ahead of UTC in an IANA time zone at an instant (Unix milliseconds): what a
+/// language's own date type needs besides `timestamp_ms`.
+pub fn utc_offset_seconds(time_zone: &str, timestamp_ms: i64) -> Result<i64, PrayerError> {
+    let zone = tz::Zone::parse(time_zone).ok_or_else(|| PrayerError::InvalidTimeZone(time_zone.to_owned()))?;
+    Ok(zone.offset_secs_at(timestamp_ms) as i64)
+}
+
+pub use compare::{Comparison, Difference, PrayerComparison};
+pub use rules::{
+    methods, Applied, Asr, CountryRules, Each, HighLatitudeRule, Method, MethodInfo, MethodPreset, MidnightRule, PerPrayer,
+    RoundingMode, RegionRule, Rules, Settings, Shafaq, SETTING_NAMES,
+};
 pub use types::{
-    AuthorityPolicy,
-    AsrMadhhab, BatchDayResult, MidnightRule, Shafaq, TwilightModel, BatchScheduleResult, Rules, CalculationMode,
-    CalculationSource, HighLatitudeRule, HorizonConfig, Location, MethodPreset, PrayerDay,
-    PrayerInstant, PrayerName, PrayerOffsets, PrayerProgress, QiblaInfo, RoundingMode,
-    SolarPosition, SunnahTimes,
+    BatchDayResult, BatchScheduleResult, CalculationSource, Location, Night, PrayerDay, PrayerInstant, PrayerName,
+    PrayerProgress, QiblaInfo, SolarPosition,
 };
 
 #[cfg(test)]
@@ -90,7 +106,7 @@ mod tests {
         let vectors: Vec<Value> = serde_json::from_str(raw).expect("valid golden.json");
         assert!(vectors.len() >= 100, "expected substantial golden suite");
 
-        let engine = PrayerEngine::calibrated();
+        let engine = PrayerEngine::new(Rules::using([Method::Calibrated]));
         for (i, case) in vectors.iter().enumerate() {
             let inp = &case["input"];
             let exp = &case["expected"];
@@ -138,7 +154,7 @@ mod tests {
             .with_country("MA")
             .with_city("Casablanca");
 
-        let engine = PrayerEngine::new(Rules::default().with_sunnah_times(true));
+        let engine = PrayerEngine::default();
         let d = NaiveDate::from_ymd_opt(2026, 12, 13).unwrap();
 
         let day = engine.day(&loc, d).expect("day failed");
@@ -148,8 +164,8 @@ mod tests {
                 country_code: "MA".into()
             }
         );
-        let sunnah = day.sunnah.as_ref().expect("sunnah should be computed");
-        assert!(sunnah.night_duration_minutes > 600.0 && sunnah.night_duration_minutes < 900.0);
+        let night = engine.night(&loc, d).unwrap();
+        assert!(night.duration_minutes > 600.0 && night.duration_minutes < 900.0);
 
         let month = engine.month(&loc, 2026, 12).expect("month failed");
         assert_eq!(month.len(), 31);
@@ -194,46 +210,19 @@ mod tests {
         let mountain = Location::new(31.2, -7.9, "Africa/Casablanca").with_elevation(2500.0);
         let d = NaiveDate::from_ymd_opt(2026, 3, 21).unwrap();
 
-        let with_elev = PrayerEngine::new(
-            Rules::preset(MethodPreset::Mwl)
-                .with_elevation_enabled(true)
-                .with_rounding(RoundingMode::None),
-        )
-        .day(&mountain, d)
-        .unwrap();
-
-        let without_elev = PrayerEngine::new(
-            Rules::preset(MethodPreset::Mwl)
-                .with_elevation_enabled(false)
-                .with_rounding(RoundingMode::None),
-        )
-        .day(&mountain, d)
-        .unwrap();
+        let engine = |s: Settings| PrayerEngine::new(Rules::using([MethodPreset::Mwl.into()]).with(s));
+        let exact = Settings::new().rounding(RoundingMode::None);
+        let with_elev = engine(exact.elevation(true)).day(&mountain, d).unwrap();
+        let without_elev = engine(exact.elevation(false)).day(&mountain, d).unwrap();
 
         // At 2500m, sunrise must be noticeably earlier and maghrib noticeably later when elevation is enabled.
         assert!(with_elev.sunrise.minutes.unwrap() < without_elev.sunrise.minutes.unwrap() - 4.0);
         assert!(with_elev.maghrib.minutes.unwrap() > without_elev.maghrib.minutes.unwrap() + 4.0);
 
-        // Precaution + custom horizon dip
-        let custom = PrayerEngine::new(
-            Rules::preset(MethodPreset::Egypt)
-                .with_asr_madhhab(AsrMadhhab::Hanafi)
-                .with_horizon(HorizonConfig::standard().with_horizon_dip(0.90, 0.85))
-                .with_precaution(PrayerOffsets::zero().dhuhr(5.0).maghrib(3.0)),
-        )
-        .day(&mountain, d)
-        .unwrap();
-        assert_ne!(custom.maghrib.time24, "--:--");
-
         // High-latitude summer (Stockholm 59.33° N, June 21) — AngleBased guarantees valid Fajr/Isha.
         let stockholm = Location::new(59.3293, 18.0686, "Europe/Stockholm");
         let summer = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
-        let hl = PrayerEngine::new(
-            Rules::preset(MethodPreset::Mwl)
-                .with_high_latitude(HighLatitudeRule::AngleBased),
-        )
-        .day(&stockholm, summer)
-        .unwrap();
+        let hl = engine(Settings::new()).day(&stockholm, summer).unwrap();
         assert_ne!(hl.fajr.time24, "--:--");
         assert_ne!(hl.isha.time24, "--:--");
     }
@@ -261,7 +250,7 @@ mod tests_additions {
     #[test]
     fn moonsighting_committee_seasonal_fajr_isha() {
         // Expected fajr/isha from api.aladhan.com method 15 (Moonsighting Committee), checked 2026-12-13.
-        let e = PrayerEngine::preset(MethodPreset::MoonsightingCommittee);
+        let e = PrayerEngine::new(MethodPreset::MoonsightingCommittee.into());
         let london = Location::new(51.5074, -0.1278, "Europe/London");
         let d = e.day(&london, ymd(2026, 6, 21)).unwrap();
         assert_eq!((d.fajr.time24.as_str(), d.isha.time24.as_str()), ("02:43", "22:42"));
@@ -273,32 +262,21 @@ mod tests_additions {
     }
 
     #[test]
-    fn imsak_is_off_by_default_and_optional() {
-        let loc = Location::new(30.0444, 31.2357, "Africa/Cairo");
-        let e = PrayerEngine::preset(MethodPreset::Egypt);
-        assert!(e.day(&loc, ymd(2026, 3, 1)).unwrap().imsak.is_none());
-        let e = PrayerEngine::new(Rules::preset(MethodPreset::Egypt).with_imsak(Some(10.0)));
-        let d = e.day(&loc, ymd(2026, 3, 1)).unwrap();
-        let imsak = d.imsak.unwrap();
-        assert_eq!(d.fajr.timestamp_ms.unwrap() - imsak.timestamp_ms.unwrap(), 600_000);
-    }
-
-    #[test]
-    fn midnight_and_accurate_seconds() {
+    fn night_is_halved_from_maghrib_to_fajr_or_sunrise() {
         let loc = Location::new(21.4225, 39.8262, "Asia/Riyadh");
-        let e = PrayerEngine::new(Rules::preset(MethodPreset::UmmAlQura).accurate());
+        let rules = |s| Rules::using([MethodPreset::UmmAlQura.into()]).with(s);
+        let e = PrayerEngine::new(rules(Settings::new().rounding(RoundingMode::None)));
         let d = e.day(&loc, ymd(2026, 9, 1)).unwrap();
-        let m = d.maghrib.minutes.unwrap();
-        assert!(m.fract() != 0.0, "accurate mode keeps fractions");
+        assert!(d.maghrib.minutes.unwrap().fract() != 0.0, "no rounding keeps fractions");
         assert_eq!(d.maghrib.time_hms.len(), 8);
-        let mid = e.midnight(&loc, ymd(2026, 9, 1)).unwrap();
-        let next_fajr = e.day(&loc, ymd(2026, 9, 2)).unwrap().fajr.timestamp_ms.unwrap();
-        let half = (next_fajr - d.maghrib.timestamp_ms.unwrap()) / 2;
-        assert!((mid.timestamp_ms.unwrap() - d.maghrib.timestamp_ms.unwrap() - half).abs() <= 1);
-        let e2 = PrayerEngine::new(
-            Rules::preset(MethodPreset::UmmAlQura).with_midnight_rule(MidnightRule::MaghribToSunrise),
-        );
-        assert!(e2.midnight(&loc, ymd(2026, 9, 1)).unwrap().timestamp_ms > mid.timestamp_ms);
+        let n = e.night(&loc, ymd(2026, 9, 1)).unwrap();
+        let next_fajr = e.day(&loc, ymd(2026, 9, 2)).unwrap().fajr;
+        assert_eq!((&n.start, &n.end), (&d.maghrib, &next_fajr));
+        let (start, end) = (n.start.timestamp_ms.unwrap(), n.end.timestamp_ms.unwrap());
+        assert!((n.middle.timestamp_ms.unwrap() - start - (end - start) / 2).abs() <= 1);
+        assert!((n.last_third.timestamp_ms.unwrap() - start - (end - start) * 2 / 3).abs() <= 1);
+        let sunrise = PrayerEngine::new(rules(Settings::new().midnight_rule(MidnightRule::MaghribToSunrise)));
+        assert!(sunrise.night(&loc, ymd(2026, 9, 1)).unwrap().middle.timestamp_ms > n.middle.timestamp_ms);
     }
 
     #[test]
@@ -311,8 +289,8 @@ mod tests_additions {
             unsafe { ffi::mihrab_prayer_free_string(p); }
             serde_json::from_str::<serde_json::Value>(&s).unwrap()
         };
-        let v = call(ffi::mihrab_prayer_day, r#"{"location":{"latitude":21.4225,"longitude":39.8262,"time_zone":"Asia/Riyadh"},"date":"2026-09-01","rules":{"preset":"UmmAlQura","imsak_minutes":10}}"#);
-        assert!(v["ok"] == true && v["data"]["fajr"]["time24"].is_string() && v["data"]["imsak"]["time24"].is_string(), "{v}");
+        let v = call(ffi::mihrab_prayer_day, r#"{"location":{"latitude":21.4225,"longitude":39.8262,"time_zone":"Asia/Riyadh"},"date":"2026-09-01","rules":{"use":"UmmAlQura"}}"#);
+        assert!(v["ok"] == true && v["data"]["fajr"]["time24"].is_string(), "{v}");
         let v = call(ffi::mihrab_prayer_month, r#"{"location":{"latitude":0,"longitude":0,"time_zone":"UTC"},"year":2026,"month":2}"#);
         assert_eq!(v["data"].as_array().unwrap().len(), 28);
     }
@@ -336,7 +314,7 @@ mod tests_high_latitude {
     fn night_portion_rules_hold_and_move_smoothly() {
         let stockholm = Location::new(59.3293, 18.0686, "Europe/Stockholm");
         for rule in [HighLatitudeRule::AngleBased, HighLatitudeRule::OneSeventhOfTheNight] {
-            let engine = PrayerEngine::new(Rules::preset(MethodPreset::Mwl).with_high_latitude(rule));
+            let engine = PrayerEngine::new(Rules::using([MethodPreset::Mwl.into()]).with(Settings::new().high_latitude(rule)));
             let mut prev: Option<(i32, i32)> = None;
             let mut d = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
             while d <= NaiveDate::from_ymd_opt(2026, 10, 31).unwrap() {
@@ -365,7 +343,7 @@ mod tests_high_latitude {
             ("Reykjavik", Location::new(64.1355, -21.8954, "Atlantic/Reykjavik")),
             ("Nuuk", Location::new(64.1835, -51.7216, "America/Nuuk")),
         ] {
-            let engine = PrayerEngine::new(Rules::default().with_high_latitude(HighLatitudeRule::AngleBased));
+            let engine = PrayerEngine::default();
             let (mut after_midnight, mut prev) = (0, None::<f64>);
             let mut d = NaiveDate::from_ymd_opt(2026, 5, 1).unwrap();
             while d <= NaiveDate::from_ymd_opt(2026, 8, 31).unwrap() {
@@ -395,14 +373,49 @@ mod tests_high_latitude {
         assert!(day.maghrib.minutes.unwrap() > noon);
     }
 
+    // In a calibrated country Hanafi moves asr alone, by as much as it does in the astronomical engine.
+    #[test]
+    fn hanafi_asr_in_every_calibrated_country() {
+        let places = [
+            ("MA", 34.0209, -6.8416, "Africa/Casablanca"), ("AE", 25.2, 55.27, "Asia/Dubai"), ("JO", 31.95, 35.93, "Asia/Amman"),
+            ("OM", 23.59, 58.41, "Asia/Muscat"), ("SA", 21.42, 39.83, "Asia/Riyadh"), ("EG", 30.04, 31.24, "Africa/Cairo"),
+            ("TN", 36.8, 10.18, "Africa/Tunis"), ("QA", 25.29, 51.53, "Asia/Qatar"), ("KW", 29.37, 47.98, "Asia/Kuwait"),
+            ("BH", 26.22, 50.58, "Asia/Bahrain"), ("TR", 41.01, 28.95, "Europe/Istanbul"), ("MY", 3.14, 101.69, "Asia/Kuala_Lumpur"),
+            ("ID", -6.2, 106.8, "Asia/Jakarta"), ("YE", 15.35, 44.2, "Asia/Aden"), ("KZ", 51.13, 71.43, "Asia/Almaty"),
+            ("KG", 42.87, 74.59, "Asia/Bishkek"), ("PS", 31.78, 35.22, "Asia/Hebron"), ("LY", 32.89, 13.19, "Africa/Tripoli"),
+            ("LB", 33.89, 35.5, "Asia/Beirut"), ("DZ", 36.75, 3.06, "Africa/Algiers"), ("SY", 33.51, 36.28, "Asia/Damascus"),
+            ("IQ", 33.31, 44.36, "Asia/Baghdad"), ("SG", 1.35, 103.82, "Asia/Singapore"),
+        ];
+        assert_eq!(places.len(), crate::calibrated_countries().len());
+        let engine = |m: Method, s: Settings| PrayerEngine::new(Rules::using([m]).with(s));
+        let (plain, exact) = (Settings::new(), Settings::new().rounding(RoundingMode::None));
+        let (cal, cal_h) = (engine(Method::Calibrated, plain), engine(Method::Calibrated, plain.asr(Asr::Hanafi)));
+        let mwl = MethodPreset::Mwl.into();
+        let (ast, ast_h) = (engine(mwl, exact), engine(mwl, exact.asr(Asr::Hanafi)));
+        for (cc, lat, lng, tz) in places {
+            let loc = Location::new(lat, lng, tz).with_country(cc);
+            for i in 0..73 {
+                let d = NaiveDate::from_ymd_opt(2026, 1, 3).unwrap() + chrono::Duration::days(i * 5);
+                let (a, b) = (cal.day(&loc, d).unwrap(), cal_h.day(&loc, d).unwrap());
+                assert_eq!([&a.fajr, &a.sunrise, &a.dhuhr, &a.maghrib, &a.isha], [&b.fajr, &b.sunrise, &b.dhuhr, &b.maghrib, &b.isha], "{cc} {d}");
+                let m = |e: &PrayerEngine| e.day(&loc, d).unwrap().asr.minutes.unwrap();
+                // Their official asr is already Hanafi.
+                let expected = if ["KZ", "KG"].contains(&cc) { 0.0 } else { m(&ast_h) - m(&ast) };
+                let moved = b.asr.minutes.unwrap() - a.asr.minutes.unwrap();
+                assert!((moved - expected).abs() <= 1.5, "{cc} {d}: asr moves {moved} min, expected {expected:.1}");
+                assert!(b.asr.minutes < b.maghrib.minutes, "{cc} {d}: asr after maghrib");
+            }
+        }
+    }
+
     // Where the angle is reached well inside the portion (Makkah), the rules change nothing.
     #[test]
     fn rules_leave_normal_latitudes_untouched() {
         let makkah = Location::new(21.4225, 39.8262, "Asia/Riyadh");
         let d = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
-        let plain = PrayerEngine::new(Rules::preset(MethodPreset::Mwl)).day(&makkah, d).unwrap();
+        let plain = PrayerEngine::new(MethodPreset::Mwl.into()).day(&makkah, d).unwrap();
         for rule in [HighLatitudeRule::AngleBased, HighLatitudeRule::OneSeventhOfTheNight, HighLatitudeRule::MiddleOfTheNight] {
-            let r = PrayerEngine::new(Rules::preset(MethodPreset::Mwl).with_high_latitude(rule)).day(&makkah, d).unwrap();
+            let r = PrayerEngine::new(Rules::using([MethodPreset::Mwl.into()]).with(Settings::new().high_latitude(rule))).day(&makkah, d).unwrap();
             assert_eq!(r.fajr.time24, plain.fajr.time24);
             assert_eq!(r.isha.time24, plain.isha.time24);
         }
@@ -428,11 +441,7 @@ mod tests_dst {
             (59.9139, 10.7522, "Europe/Oslo"),
             (31.7683, 35.2137, "Asia/Jerusalem"),
         ];
-        let mut cfg = Rules::preset(MethodPreset::Mwl);
-        cfg.mode = CalculationMode::AstronomicalOnly;
-        cfg.high_latitude = HighLatitudeRule::OneSeventhOfTheNight;
-        cfg.imsak_minutes = Some(10.0);
-        cfg.include_sunnah = true;
+        let cfg = Rules::using([MethodPreset::Mwl.into()]).with(Settings::new().high_latitude(HighLatitudeRule::OneSeventhOfTheNight));
         let engine = PrayerEngine::new(cfg);
         let mut checked = 0;
         for (lat, lng, tz_name) in places {
@@ -442,12 +451,11 @@ mod tests_dst {
             while d.year() == 2026 {
                 let day = p.day(d).unwrap();
                 let mut all = vec![&day.fajr, &day.sunrise, &day.dhuhr, &day.asr, &day.maghrib, &day.isha];
-                if let Some(i) = &day.imsak {
-                    all.push(i);
-                }
-                if let Some(s) = &day.sunnah {
-                    all.push(&s.middle_of_night);
-                    all.push(&s.last_third_of_night);
+                let (imsak, night) = (day.imsak(10.0).unwrap(), p.night(d));
+                all.push(&imsak);
+                if let Ok(n) = &night {
+                    all.push(&n.middle);
+                    all.push(&n.last_third);
                 }
                 for i in all {
                     let Some(ts) = i.timestamp_ms else { continue };
@@ -471,18 +479,16 @@ mod tests_dst {
             (31.5017, 34.4668, "Asia/Gaza", "PS"),
             (34.0209, -6.8416, "Africa/Casablanca", "MA"),
         ];
-        let mut cfg = Rules::calibrated();
-        cfg.include_sunnah = true;
-        let engine = PrayerEngine::new(cfg);
+        let engine = PrayerEngine::default();
         for (lat, lng, tz_name, cc) in places {
             let tz = crate::tz::Zone::parse(tz_name).unwrap();
             let p = engine.prepare(&Location::new(lat, lng, tz_name).with_country(cc)).unwrap();
             let mut d = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
             while d.year() == 2026 {
                 let day = p.day(d).unwrap();
-                let s = day.sunnah.as_ref().unwrap();
+                let n = p.night(d).unwrap();
                 for i in [&day.fajr, &day.sunrise, &day.dhuhr, &day.asr, &day.maghrib, &day.isha,
-                          &s.middle_of_night, &s.last_third_of_night] {
+                          &n.middle, &n.last_third] {
                     let ts = i.timestamp_ms.unwrap();
                     let local_s = (ts as f64 / 1000.0).round() as i64 + tz.offset_secs_at(ts);
                     let wall = ((local_s as f64 / 60.0 + 0.5).floor() as i64).rem_euclid(1440);
@@ -496,13 +502,23 @@ mod tests_dst {
 
 #[cfg(test)]
 mod tests_authority_chain {
-    use crate::{authority, AsrMadhhab, AuthorityPolicy, CalculationMode, CalculationSource, Location, MethodPreset, PrayerEngine, PreparedLocation, Rules};
+    use crate::{authority, Asr, CalculationSource, Location, Method, MethodPreset, PrayerEngine, PreparedLocation, Rules, Settings};
     use chrono::{Datelike, NaiveDate};
 
     fn loc(lat: f64, lng: f64, tz: &str, cc: &str) -> Location {
         let mut l = Location::new(lat, lng, tz);
         l.country_code = Some(cc.into());
         l
+    }
+
+    const CHAIN: [Method; 3] = [Method::Calibrated, Method::LocalAuthority, Method::Preset(MethodPreset::Mwl)];
+
+    fn only(id: &'static str) -> Rules {
+        Rules::using([Method::Authority(id)])
+    }
+
+    fn isna_hanafi() -> Rules {
+        Rules::using([MethodPreset::Isna.into()]).with(Settings::new().asr(Asr::Hanafi))
     }
 
     fn auth(p: &PreparedLocation) -> Option<String> {
@@ -520,21 +536,15 @@ mod tests_authority_chain {
         let nyc = loc(40.7128, -74.006, "America/New_York", "US");
         let base = loc(-77.85, 166.67, "Antarctica/McMurdo", "AQ");
         let off = PrayerEngine::default();
-        assert_eq!(off.rules().authorities, AuthorityPolicy::Off);
         assert_eq!(auth(&off.prepare(&kazan).unwrap()), None);
-        let on = PrayerEngine::new(Rules::default().with_authorities(AuthorityPolicy::Auto));
+        let on = PrayerEngine::new(Rules::using(CHAIN));
         assert_eq!(auth(&on.prepare(&kazan).unwrap()), Some("dum-rt".into()));
         assert_eq!(auth(&on.prepare(&berlin).unwrap()), None); // Diyanet is extended in DE: only on request
         assert_eq!(auth(&on.prepare(&rabat).unwrap()), None); // calibrated first
         assert_eq!(auth(&on.prepare(&nyc).unwrap()), None);
-        let follow = PrayerEngine::new(Rules::authority("diyanet"));
+        let follow = PrayerEngine::new(only("diyanet"));
         assert_eq!(auth(&follow.prepare(&berlin).unwrap()), Some("diyanet".into())); // a Diyanet follower abroad
         assert_eq!(auth(&on.prepare(&base).unwrap()), None); // no authority: astronomical
-        let astro = PrayerEngine::new(Rules::default().with_mode(CalculationMode::AstronomicalOnly).with_authorities(AuthorityPolicy::Auto));
-        assert_eq!(auth(&astro.prepare(&kazan).unwrap()), None); // explicit mode wins
-        // Off gives the same days as before authorities existed.
-        let d = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
-        assert_eq!(off.day(&berlin, d).unwrap(), PrayerEngine::default().day(&berlin, d).unwrap());
     }
 
     #[test]
@@ -544,7 +554,7 @@ mod tests_authority_chain {
             (loc(52.52, 13.405, "Europe/Berlin", "DE"), "diyanet", "DE"),
             (loc(43.8486, 18.3564, "Europe/Sarajevo", "BA"), "takvim-izbih", "BA"),
         ] {
-            let p = PrayerEngine::new(Rules::authority(id)).prepare(&l).unwrap();
+            let p = PrayerEngine::new(only(id)).prepare(&l).unwrap();
             let model = authority::year_minutes(id, cc, l.latitude, l.longitude, &l.time_zone, 2026).unwrap();
             let tz = crate::tz::Zone::parse(&l.time_zone).unwrap();
             for day in p.year(2026).unwrap() {
@@ -563,18 +573,14 @@ mod tests_authority_chain {
     }
 
     #[test]
-    fn only_imsak_and_sunnah() {
-        let only = PrayerEngine::new(Rules::authority("Takvim-IZBiH").with_imsak(Some(10.0)).with_sunnah_times(true));
+    fn an_authority_covers_its_places_only() {
+        let only = PrayerEngine::new(only("takvim-izbih"));
         let sa = loc(43.8486, 18.3564, "Europe/Sarajevo", "BA");
         let p = only.prepare(&sa).unwrap();
         assert_eq!(auth(&p), Some("takvim-izbih".into()));
-        let d = p.day(NaiveDate::from_ymd_opt(2026, 12, 31).unwrap()).unwrap(); // sunnah reads 2027-01-01
-        let f = d.fajr.minutes.unwrap();
-        assert_eq!(d.imsak.as_ref().unwrap().minutes, Some(f - 10.0));
-        assert!(d.sunnah.is_some());
+        assert!(p.night(NaiveDate::from_ymd_opt(2026, 12, 31).unwrap()).is_ok()); // reads 2027-01-01
         assert!(only.prepare(&loc(44.7866, 20.4489, "Europe/Belgrade", "RS")).is_err()); // Belgrade: not covered
-        let bad = PrayerEngine::new(Rules::authority("nope"));
-        assert!(bad.prepare(&sa).is_err());
+        assert!(PrayerEngine::new(Rules::using([Method::Authority("nope")])).prepare(&sa).is_err());
     }
 
     #[test]
@@ -582,15 +588,15 @@ mod tests_authority_chain {
         let d = NaiveDate::from_ymd_opt(2026, 6, 1).unwrap();
         let kazan = loc(55.7963, 49.1088, "Europe/Moscow", "RU");
         let berlin = loc(52.52, 13.405, "Europe/Berlin", "DE");
-        let isna = Rules::preset(MethodPreset::Isna).with_asr_madhhab(AsrMadhhab::Hanafi);
-        let diyanet = Rules::authority("diyanet");
+        let isna = isna_hanafi();
+        let diyanet = only("diyanet");
         let engine = PrayerEngine::default();
-        // prepare_with is exactly an engine with those rules
-        assert_eq!(engine.prepare_with(&berlin, &isna).unwrap().day(d).unwrap(), PrayerEngine::new(isna.clone()).day(&berlin, d).unwrap());
+        // rules given with a place are exactly an engine with those rules
+        assert_eq!(engine.prepare((&berlin, &isna)).unwrap().day(d).unwrap(), PrayerEngine::new(isna.clone()).day(&berlin, d).unwrap());
         // batches: per place rules, None = defaults, same as one call each
-        let out = engine.batch_day_with(&[(&kazan, None), (&berlin, Some(&diyanet)), (&berlin, Some(&isna))], d);
+        let out = engine.batch_day(&[(&kazan, None), (&berlin, Some(&diyanet)), (&berlin, Some(&isna))], d);
         assert_eq!(out[0].result.as_ref().unwrap(), &engine.day(&kazan, d).unwrap());
-        assert_eq!(out[1].result.as_ref().unwrap(), &engine.prepare_with(&berlin, &diyanet).unwrap().day(d).unwrap());
+        assert_eq!(out[1].result.as_ref().unwrap(), &engine.prepare((&berlin, &diyanet)).unwrap().day(d).unwrap());
         assert_eq!(out[2].result.as_ref().unwrap(), &PrayerEngine::new(isna.clone()).day(&berlin, d).unwrap());
         assert_eq!(engine.batch_day(&[kazan.clone()], d)[0].result.as_ref().unwrap(), &engine.day(&kazan, d).unwrap());
         // changing rules after setup: prepared places are snapshots
@@ -621,38 +627,23 @@ mod tests_authority_chain {
     }
 
     #[test]
-    fn rules_json_preset_base_and_round_trip() {
-        let r = Rules::from_json(&serde_json::json!({ "preset": "umm_al_qura", "fajr_angle": 19.0, "authorities": "Auto" })).unwrap();
-        assert_eq!(r, Rules::preset(MethodPreset::UmmAlQura).with_fajr_angle(19.0).with_authorities(AuthorityPolicy::Auto));
-        assert_eq!(Rules::from_json(&serde_json::Value::Null).unwrap(), Rules::default());
-        assert_eq!(Rules::from_json(&serde_json::json!({})).unwrap(), Rules::default());
-        let back = Rules::from_json(&serde_json::to_value(&r).unwrap()).unwrap();
-        assert_eq!(back, r);
-        assert!(Rules::from_json(&serde_json::json!({ "preset": "nope" })).is_err());
-        assert!(Rules::from_json(&serde_json::json!({ "authorities": "nope" })).is_err());
-        for p in MethodPreset::ALL {
-            assert_eq!(MethodPreset::parse(&format!("{p:?}")).unwrap(), p);
-        }
-    }
-
-    #[test]
-    fn every_batch_with_matches_single_calls() {
+    fn every_batch_matches_single_calls() {
         let d = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
         let e2 = NaiveDate::from_ymd_opt(2026, 3, 9).unwrap();
         let kazan = loc(55.7963, 49.1088, "Europe/Moscow", "RU");
         let rabat = loc(34.0209, -6.8416, "Africa/Casablanca", "MA");
-        let isna = Rules::preset(MethodPreset::Isna).with_offsets(crate::PrayerOffsets::zero().fajr(2.0));
-        let dum = Rules::authority("dum-rt");
-        let engine = PrayerEngine::new(Rules::default().with_authorities(AuthorityPolicy::Auto));
+        let isna = Rules::using([MethodPreset::Isna.into()]).with(Settings::new().offsets(crate::PerPrayer::default().fajr(2.0)));
+        let dum = only("dum-rt");
+        let engine = PrayerEngine::new(Rules::using(CHAIN));
         let places = [(&kazan, None), (&rabat, Some(&isna)), (&kazan, Some(&dum)), (&rabat, None)];
         let single = |l: &Location, r: Option<&Rules>| match r {
-            Some(r) => engine.prepare_with(l, r).unwrap(),
+            Some(r) => engine.prepare((l, r)).unwrap(),
             None => engine.prepare(l).unwrap(),
         };
-        let m = engine.batch_month_with(&places, 2026, 2);
-        let y = engine.batch_year_with(&places, 2026);
-        let g = engine.batch_range_with(&places, d, e2);
-        let bd = engine.batch_day_with(&places, d);
+        let m = engine.batch_month(&places, 2026, 2);
+        let y = engine.batch_year(&places, 2026);
+        let g = engine.batch_range(&places, d, e2);
+        let bd = engine.batch_day(&places, d);
         for (i, (l, r)) in places.iter().enumerate() {
             let p = single(l, *r);
             assert_eq!(m[i].result.as_ref().unwrap(), &p.month(2026, 2).unwrap(), "month {i}");
@@ -661,13 +652,13 @@ mod tests_authority_chain {
             assert_eq!(bd[i].result.as_ref().unwrap(), &p.day(d).unwrap(), "day {i}");
             assert_eq!(&bd[i].location, *l);
         }
-        // the plain batches are the _with batches with no rules
+        // the plain batches are the same as pairs without rules
         let locs = [kazan.clone(), rabat.clone()];
         let none = [(&kazan, None), (&rabat, None)];
-        assert_eq!(format!("{:?}", engine.batch_year(&locs, 2026)), format!("{:?}", engine.batch_year_with(&none, 2026)));
+        assert_eq!(format!("{:?}", engine.batch_year(&locs, 2026)), format!("{:?}", engine.batch_year(&none, 2026)));
         // an error stays with its place
-        let bad = Rules::authority("dum-rt");
-        let out = engine.batch_day_with(&[(&rabat, Some(&bad)), (&kazan, None)], d);
+        let bad = only("dum-rt");
+        let out = engine.batch_day(&[(&rabat, Some(&bad)), (&kazan, None)], d);
         assert!(out[0].result.is_err() && out[1].result.is_ok());
     }
 
@@ -675,7 +666,7 @@ mod tests_authority_chain {
     fn set_rules_snapshots_are_never_mixed() {
         let d = NaiveDate::from_ymd_opt(2026, 6, 1).unwrap();
         let berlin = loc(52.52, 13.405, "Europe/Berlin", "DE");
-        let a = Rules::preset(MethodPreset::Isna).with_asr_madhhab(AsrMadhhab::Hanafi);
+        let a = isna_hanafi();
         let b = Rules::default();
         let (want_a, want_b) = (PrayerEngine::new(a.clone()).day(&berlin, d).unwrap(), PrayerEngine::new(b.clone()).day(&berlin, d).unwrap());
         let shared = std::sync::Arc::new(PrayerEngine::new(b.clone()));
@@ -693,26 +684,5 @@ mod tests_authority_chain {
                 shared.set_rules(if i % 2 == 0 { a.clone() } else { b.clone() });
             }
         });
-    }
-
-    #[test]
-    fn rules_json_partial_objects_and_names() {
-        let r = Rules::from_json(&serde_json::json!({ "preset": "dubai", "offsets": { "fajr": 2 }, "precaution": { "isha": 1 },
-            "horizon": { "use_elevation": false }, "asr_madhhab": "hanafi", "high_latitude": "one_seventh_of_the_night",
-            "rounding": "CEIL", "midnight_rule": "maghrib-to-sunrise" })).unwrap();
-        let dubai = Rules::preset(MethodPreset::Dubai);
-        assert_eq!(r.offsets, crate::PrayerOffsets::zero().fajr(2.0));
-        assert_eq!(r.precaution, dubai.precaution.isha(1.0)); // the preset's other precaution minutes stay
-        assert_eq!(r.horizon, dubai.horizon.with_elevation_enabled(false));
-        assert_eq!(r.asr_madhhab, AsrMadhhab::Hanafi);
-        assert_eq!(r.high_latitude, crate::HighLatitudeRule::OneSeventhOfTheNight);
-        assert_eq!(r.rounding, crate::RoundingMode::Ceil);
-        assert_eq!(r.midnight_rule, crate::MidnightRule::MaghribToSunrise);
-        assert!(Rules::from_json(&serde_json::json!({ "asr_madhhab": "maliki" })).is_err());
-        assert!(Rules::from_json(&serde_json::json!({ "offsets": { "fajr": "x" } })).is_err());
-        assert!(Rules::from_json(&serde_json::json!([1])).is_err());
-        // full objects (what 1.x required) give exactly what they did
-        let full = serde_json::to_value(Rules::preset(MethodPreset::Egypt)).unwrap();
-        assert_eq!(Rules::from_json(&full).unwrap(), Rules::preset(MethodPreset::Egypt));
     }
 }

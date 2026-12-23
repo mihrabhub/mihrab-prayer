@@ -1,5 +1,5 @@
 // Swift binding check (named main.swift because Swift only allows top-level code there): builds against the generated
-// UniFFI bindings + MihrabAdhan.swift and the mobile library. Run by .github/workflows/mobile-bindings.yml on Linux and swift-macos.yml on a Mac.
+// UniFFI bindings and the mobile library. Run by .github/workflows/mobile-bindings.yml on Linux and swift-macos.yml on a Mac.
 import Foundation
 
 func check(_ ok: Bool, _ what: String) {
@@ -7,91 +7,122 @@ func check(_ ok: Bool, _ what: String) {
     print("ok: \(what)")
 }
 
-func loc(_ lat: Double, _ lng: Double, _ tz: String, _ cc: String?) -> MobileLocation {
-    MobileLocation(latitude: lat, longitude: lng, timeZone: tz, countryCode: cc, cityName: nil, asciiName: nil, cityId: nil, elevationM: 0)
+func fails(_ f: () throws -> Void) -> Bool {
+    do { try f(); return false } catch { return true }
 }
 
-func rules(preset: MobileMethodPreset? = nil, mode: MobileCalculationMode = .auto, authorities: String? = nil,
-           madhhab: MobileAsrMadhhab = .shafii) -> MobileRules {
-    MobileRules(mode: mode, preset: preset, fajrAngle: nil, ishaAngle: nil, ishaIntervalMin: nil, asrMadhhab: madhhab,
-                highLatitude: .angleBased, rounding: .nearest, imsakMinutes: nil, includeSunnah: false,
-                fajrOffsetMin: 0, sunriseOffsetMin: 0, dhuhrOffsetMin: 0, asrOffsetMin: 0, maghribOffsetMin: 0,
-                ishaOffsetMin: 0, authorities: authorities)
+func times(_ d: MobilePrayerDay) -> String { mobileTimes(day: d).map { $0.time24 }.joined(separator: " ") }
+
+let kazan = MobileLocation(latitude: 55.7963, longitude: 49.1088, timeZone: "Europe/Moscow", countryCode: "RU")
+let berlin = MobileLocation(latitude: 52.52, longitude: 13.405, timeZone: "Europe/Berlin", countryCode: "DE")
+let rabat = MobileLocation(latitude: 34.0209, longitude: -6.8416, timeZone: "Africa/Casablanca", countryCode: "MA")
+
+// The README's Swift example, verbatim: it must compile and run.
+func readmeExample() throws {
+    // README-BEGIN
+    let engine = try MobilePrayerEngine()   // calibrated countries by their official rule, Muslim World League elsewhere
+    let makkah = MobileLocation(latitude: 21.4225, longitude: 39.8262, timeZone: "Asia/Riyadh", countryCode: "SA")
+    let paris = MobileLocation(latitude: 48.8566, longitude: 2.3522, timeZone: "Europe/Paris", countryCode: "FR")
+
+    let calc = try engine.prepare(location: makkah)   // prepare once, compute many days
+    let day = try calc.day(year: 2026, month: 12, day: 22)
+    print(day.fajr.time24, day.maghrib.time24)
+    let months = Dictionary(grouping: try calc.year(year: 2026)) { $0.date.prefix(7) }
+
+    let night = try calc.nightAt(timestampMs: Int64(Date().timeIntervalSince1970 * 1000))
+    print(night.middle.time24, night.lastThird.time24)
+
+    // What you set is applied everywhere, official rules included; the rest comes from the method
+    var rules = MobileRules(
+        methods: [.calibrated, .localAuthority, .mwl],
+        countries: [MobileCountryRules(codes: ["FR"], methods: [.france])],
+        asr: .hanafi,
+        offsets: MobileMinutes(fajr: 2)
+    )
+    try engine.setRules(rules: rules)                 // safe while other threads compute
+    rules.asr = .shafii
+    let one = try engine.prepare(location: paris, rules: rules)   // rules for one place
+
+    // Many places on all cores; a place may have its own rules
+    let days = try engine.batchDay(places: [MobilePlace(location: makkah), MobilePlace(location: paris, rules: rules)],
+                                   year: 2026, month: 12, day: 22)
+
+    print(try mobileResolveCountry(rules: rules, countryCode: "YE").exceptions.map { $0.name })   // the rule used, and where it differs
+    // README-END
+    check(months.count == 12 && one.applied().method == .france && days.count == 2 && !engine.isCurrent(prepared: calc), "README example")
 }
 
 do {
-    do { // the site's Swift example (mihrabhub.com/prayer/library), verbatim
-    let engine = MobilePrayerEngine.calibrated()
-    let makkah = MobileLocation(latitude: 21.4225, longitude: 39.8262, timeZone: "Asia/Riyadh", countryCode: "SA", cityName: "Makkah", asciiName: nil, cityId: nil, elevationM: 277.0)
-    let day = try engine.prepare(location: makkah).day(year: 2026, month: 12, day: 15)
-    check(day.source == "calibrated", "site example")
-    }
-    do { // the README's Swift example, verbatim
-    let engine = try MobilePrayerEngine(rules: nil)
-    let makkah = MobileLocation(
-        latitude: 21.4225, longitude: 39.8262, timeZone: "Asia/Riyadh",
-        countryCode: "SA", cityName: "Makkah", asciiName: nil, cityId: nil, elevationM: 277.0
-    )
-    let berlin = MobileLocation(latitude: 52.52, longitude: 13.405, timeZone: "Europe/Berlin",
-        countryCode: "DE", cityName: "Berlin", asciiName: nil, cityId: nil, elevationM: 34.0)
-    
-    let calc = try engine.prepare(location: makkah)
-    let day = try calc.day(year: 2026, month: 12, day: 15)
-    let year = try calc.year(year: 2026)
-    
-    var isna = mobileRules(preset: .isna)
-    isna.asrMadhhab = .hanafi
-    isna.fajrOffsetMin = 2
-    let berlinDay = try engine.prepareWith(location: berlin, rules: isna).day(year: 2026, month: 12, day: 15)
-    let both = try engine.batchDayWith(places: [MobilePlace(location: makkah, rules: nil),
-                                                MobilePlace(location: berlin, rules: isna)], year: 2026, month: 12, day: 15)
-    
-    try engine.setRules(rules: isna)
-    if !engine.isCurrent(prepared: calc) { /* prepare the place again */ }
-    
-    // Multi-core parallel batch across cities (rayon)
-    let batch = try engine.batchRange(locations: [makkah], start: "2020-01-01", end: "2029-12-31")
-    check(berlinDay == (try MobilePrayerEngine(rules: isna).day(location: berlin, year: 2026, month: 12, day: 15)) && both[1] == berlinDay
-          && !engine.isCurrent(prepared: calc) && batch[0].count == 3653 && year.count == 365 && !day.fajr.time24.isEmpty, "README example")
-    }
-    let kazan = loc(55.7963, 49.1088, "Europe/Moscow", "RU")
-    let berlin = loc(52.52, 13.405, "Europe/Berlin", "DE")
-    let auto = try MobilePrayerEngine(rules: rules(authorities: "auto"))
-    check(try auto.day(location: kazan, year: 2026, month: 6, day: 1).authority == "dum-rt", "auto picks dum-rt in Kazan")
-    check(try auto.day(location: berlin, year: 2026, month: 6, day: 1).authority == nil, "Diyanet not auto in Berlin")
-    check(try auto.day(location: loc(34.0209, -6.8416, "Africa/Casablanca", "MA"), year: 2026, month: 6, day: 1).source == "calibrated", "calibrated first")
-    check(try auto.year(location: kazan, year: 2026).allSatisfy { $0.authority == "dum-rt" }, "a whole year by dum-rt")
-    let nk = try MobilePrayerEngine(rules: rules(authorities: "dum-rt")).day(location: loc(55.6379, 51.815, "Europe/Moscow", "RU"), year: 2026, month: 6, day: 1)
-    check(nk.dhuhr.time24 == "11:50", "Nizhnekamsk fixed dhuhr")
+    try readmeExample()
+    let e = try MobilePrayerEngine()
+    let auto = try MobilePrayerEngine(rules: MobileRules(methods: [.calibrated, .localAuthority, .mwl]))
+    let inKazan = try auto.day(location: kazan, year: 2026, month: 6, day: 1)
+    let inBerlin = try auto.day(location: berlin, year: 2026, month: 6, day: 1)
+    let inRabat = try auto.day(location: rabat, year: 2026, month: 6, day: 1)
+    check(inKazan.authority == "dum-rt" && inBerlin.source == "astronomical" && inRabat.source == "calibrated", "order of methods")
+    check(mobileMethods().count == 26, "every method is listed")
 
-    let e = try MobilePrayerEngine(rules: nil)
-    let isna = rules(preset: .isna, mode: .astronomicalOnly, madhhab: .hanafi)
-    let want = try MobilePrayerEngine(rules: isna).day(location: berlin, year: 2026, month: 6, day: 1)
-    check(try e.prepareWith(location: berlin, rules: isna).day(year: 2026, month: 6, day: 1) == want, "prepareWith equals an engine with those rules")
-    let b = try e.batchDayWith(places: [MobilePlace(location: kazan, rules: nil), MobilePlace(location: berlin, rules: isna),
-                                        MobilePlace(location: berlin, rules: rules(authorities: "diyanet"))], year: 2026, month: 6, day: 1)
-    check(b[0] == (try e.day(location: kazan, year: 2026, month: 6, day: 1)) && b[1] == want && b[2].authority == "diyanet", "batchDayWith: rules per place")
+    // every setting reaches the engine, official rules included
+    let country = MobileCountryRules(codes: ["FR", "BE"], methods: [.france], asr: .hanafi, offsets: MobileMinutes(isha: -2))
+    let all = MobileRules(
+        methods: [.calibrated, .moonsighting], countries: [country], fajrAngle: 16, ishaInterval: 80, ramadanIshaInterval: 100,
+        maghribAngle: 4, asr: .shadow(length: 1.5), highLatitude: .noTime, rounding: MobileRoundingByPrayer(fajr: .floor),
+        offsets: MobileMinutes(all: 1), methodOffsets: false, elevation: true, elevationOnTwilight: true, elevationCoeff: 0.03,
+        sunriseDip: 0.8, sunsetDip: 0.9, shafaq: .ahmer, midnightRule: .maghribToSunrise)
+    let a = try mobileResolve(rules: all, location: rabat)
+    check(a.fajrAngle == 16 && a.ishaInterval == 80 && a.ramadanIshaInterval == 100 && a.maghribAngle == 4, "angles and intervals in Morocco")
+    check(a.asr == .shadow(length: 1.5) && a.highLatitude == .noTime && a.rounding.fajr == .floor && a.offsets.asr == 1, "asr, rounding, minutes")
+    check(a.methodOffsets.dhuhr == 0 && a.custom.count == 16, "every setting is applied in Morocco")
+    let fr = try mobileResolveCountry(rules: all, countryCode: "FR")
+    check(fr.method == .france && fr.asr == .hanafi && fr.offsets.isha == -2 && fr.offsets.fajr == 1, "country rules")
+    let again = try mobileRulesFromJson(text: try mobileRulesToJson(rules: all))
+    let same = try mobileResolve(rules: again, location: rabat)
+    check(same == a, "rules survive JSON")
+    let hanafi = try MobilePrayerEngine(rules: MobileRules(asr: .hanafi)).day(location: rabat, year: 2026, month: 12, day: 22)
+    check(times(hanafi) == "05:54 07:26 12:31 15:45 17:27 18:47", "hanafi asr in Rabat")
+
+    let calc = try e.prepare(location: rabat)
+    let day = try calc.day(year: 2026, month: 12, day: 22)
+    let night = try calc.night(year: 2026, month: 12, day: 22)
+    let during = try calc.nightAt(timestampMs: night.end.timestampMs! - 60000)
+    check(night.middle.time24 == "23:41" && during == night, "night and nightAt")
+    let imsak = try mobileImsak(day: day, minutes: -10)
+    check(imsak.time24 == "05:44" && fails { _ = try mobileImsak(day: day, minutes: 21) }, "imsak")
+    let other = try calc.withRules(rules: MobileRules(asr: .hanafi)).day(year: 2026, month: 12, day: 22)
+    check(calc.applied().methodOffsets.dhuhr == 5 && other.asr.time24 == "15:45", "applied and withRules")
+    let report = try calc.compare(table: "date,fajr,isha\n2026-12-22,05:54,18:48\n")
+    check(report.exact == 50 && report.within1 == 100 && report.worst.first?.prayer == "isha", "compare")
+
+    let isna = MobileRules(methods: [.isna], asr: .hanafi, offsets: MobileMinutes(fajr: 2))
+    let places = [MobilePlace(location: kazan), MobilePlace(location: berlin, rules: isna)]
+    let own = try e.prepare(location: berlin, rules: isna)
+    let want = try own.day(year: 2026, month: 6, day: 1)
+    let batch = try e.batchDay(places: places, year: 2026, month: 6, day: 1)
+    let ownMonth = try own.month(year: 2026, month: 2)
+    let months = try e.batchMonth(places: places, year: 2026, month: 2)
+    let ownRange = try own.range(start: "2026-03-01", end: "2026-03-09")
+    let ranges = try e.batchRange(places: places, start: "2026-03-01", end: "2026-03-09")
+    let years = try e.batchYear(places: places, year: 2026)
+    check(batch[1] == want && months[1] == ownMonth && ranges[1] == ownRange && years[0].count == 365, "batches: rules per place")
+
     let p = try e.prepare(location: berlin)
     check(e.isCurrent(prepared: p), "prepared is current")
     try e.setRules(rules: isna)
-    check(try !e.isCurrent(prepared: p) && e.day(location: berlin, year: 2026, month: 6, day: 1) == want, "setRules: new defaults, old prepared is a snapshot")
+    let now = try e.day(location: berlin, year: 2026, month: 6, day: 1)
+    check(!e.isCurrent(prepared: p) && now == want, "setRules: new defaults, old prepared is a snapshot")
     let group = DispatchGroup()
     for _ in 0..<4 {
         DispatchQueue.global().async(group: group) { for _ in 0..<30 { _ = try? e.day(location: berlin, year: 2026, month: 6, day: 1) } }
     }
-    for i in 0..<30 { try e.setRules(rules: i % 2 == 0 ? isna : rules()) }
+    for i in 0..<30 { try e.setRules(rules: i % 2 == 0 ? isna : MobileRules()) }
     group.wait()
     check(true, "setRules while other threads compute")
-    var threw = false
-    do { _ = try MobilePrayerEngine(rules: rules(authorities: "nope")) } catch { threw = true }
-    check(threw, "unknown authority is an error")
 
-    // adhan-style wrapper
-    let pt = PrayerTimes(coordinates: Coordinates(latitude: 34.0209, longitude: -6.8416),
-                         date: DateComponents(year: 2026, month: 6, day: 15),
-                         calculationParameters: CalculationParameters(method: .calibrated),
-                         timeZone: TimeZone(identifier: "Africa/Casablanca")!, countryCode: "MA")
-    check(pt?.day.source == "calibrated" && pt?.fajr != nil, "MihrabAdhan wrapper (calibrated Rabat)")
+    check(fails { _ = try MobilePrayerEngine(rules: MobileRules(methods: [])) }, "empty methods")
+    check(fails { _ = try MobilePrayerEngine(rules: MobileRules(methods: [.mwl, .isna])) }, "order of methods is checked")
+    check(fails { _ = try MobilePrayerEngine(rules: MobileRules(ishaAngle: 17, ishaInterval: 90)) }, "angle and interval")
+    check(fails { _ = try e.prepare(location: berlin, rules: MobileRules(methods: [.calibrated])) }, "not covered")
+    check(fails { _ = try e.batchDay(places: [], year: 2026, month: 6, day: 1) }, "empty batch")
 } catch {
     check(false, "unexpected error: \(error)")
 }

@@ -1,6 +1,6 @@
 # mihrab-prayer — Kotlin (Android) & Swift (iOS / macOS)
 
-Native **UniFFI** bindings for **Kotlin** and **Swift** backed directly by Mihrab's zero-JSON, multi-core Rust core (`mihrab-prayer`), plus **1-line drop-in `adhan` compatibility adapters** (`MihrabAdhan.kt` and `MihrabAdhan.swift`).
+Native **UniFFI** bindings for **Kotlin** and **Swift** over Mihrab's Rust core (`mihrab-prayer`).
 
 - Website: <https://mihrabhub.com>
 - Library docs: <https://mihrabhub.com/prayer/library>
@@ -15,7 +15,7 @@ Download the latest prebuilt archive from [GitHub Releases](https://github.com/m
 ### Android (Kotlin / Java)
 1. Download **`mihrab-prayer-android-kotlin.zip`** from the latest release.
 2. Copy `jniLibs/` into `app/src/main/jniLibs/` (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
-3. Copy `kotlin/` (`mihrab_prayer_mobile.kt` and `MihrabAdhan.kt`) into `app/src/main/java/`.
+3. Copy `kotlin/` (`mihrab_prayer_mobile.kt`) into `app/src/main/java/`.
 4. Add JNA to your `app/build.gradle(.kts)`:
    ```kotlin
    implementation("net.java.dev.jna:jna:5.14.0@aar")
@@ -24,115 +24,120 @@ Download the latest prebuilt archive from [GitHub Releases](https://github.com/m
 ### iOS & macOS (Swift)
 1. Download **`mihrab-prayer-swift-xcframework.zip`** from the latest release.
 2. Drag **`MihrabPrayerFFI.xcframework`** into your Xcode target under **Frameworks, Libraries, and Embedded Content**.
-3. Add `swift/mihrab_prayer_mobile.swift` (and optionally `swift/MihrabAdhan.swift` for 1-line `adhan-swift` compatibility) to your Xcode target.
+3. Add `swift/mihrab_prayer_mobile.swift` to your Xcode target.
 
 ---
 
-## 1. Modern High-Speed Native API (Zero JSON, Zero Bottleneck)
+## Kotlin
 
-### Kotlin (Android)
 ```kotlin
 import uniffi.mihrab_prayer_mobile.*
 
-val engine = MobilePrayerEngine(null)   // default rules: calibrated where available, MWL elsewhere
-val makkah = MobileLocation(
-    latitude = 21.4225, longitude = 39.8262, timeZone = "Asia/Riyadh",
-    countryCode = "SA", cityName = "Makkah", asciiName = null, cityId = null, elevationM = 277.0
+val engine = MobilePrayerEngine()   // calibrated countries by their official rule, Muslim World League elsewhere
+val makkah = MobileLocation(21.4225, 39.8262, "Asia/Riyadh", countryCode = "SA")
+val paris = MobileLocation(48.8566, 2.3522, "Europe/Paris", countryCode = "FR")
+
+val calc = engine.prepare(makkah)               // prepare once, compute many days
+val day = calc.day(2026, 12u, 22u)
+println("${day.fajr.time24} ${day.maghrib.time24}")
+val months = calc.year(2026).groupBy { it.date.take(7) }
+
+val night = calc.nightAt(System.currentTimeMillis())
+println("${night.middle.time24} ${night.lastThird.time24}")
+
+// What you set is applied everywhere, official rules included; the rest comes from the method
+val rules = MobileRules(
+    methods = listOf(MobileMethod.CALIBRATED, MobileMethod.LOCAL_AUTHORITY, MobileMethod.MWL),
+    asr = MobileAsr.Hanafi,
+    offsets = MobileMinutes(fajr = 2.0),
+    countries = listOf(MobileCountryRules(listOf("FR"), methods = listOf(MobileMethod.FRANCE))),
 )
-val berlin = MobileLocation(52.52, 13.405, "Europe/Berlin", "DE", "Berlin", null, null, 34.0)
+engine.setRules(rules)                          // safe while other threads compute
+val one = engine.prepare(paris, rules.copy(asr = MobileAsr.Shafii))   // rules for one place
 
-// Prepare once, compute any number of days/months/years with zero repeated setup
-val calc = engine.prepare(makkah)
-val day = calc.day(2026, 12u, 15u)
-val year = calc.year(2026)
+// Many places on all cores; a place may have its own rules
+val days = engine.batchDay(listOf(MobilePlace(makkah), MobilePlace(paris, rules)), 2026, 12u, 22u)
 
-// Rules: start from the defaults or a preset, change what you need
-val isna = mobileRules(MobileMethodPreset.ISNA).copy(asrMadhhab = MobileAsrMadhhab.HANAFI, fajrOffsetMin = 2.0)
-val berlinDay = engine.prepareWith(berlin, isna).day(2026, 12u, 15u)             // rules for one place
-val both = engine.batchDayWith(listOf(MobilePlace(makkah, null), MobilePlace(berlin, isna)), 2026, 12u, 15u)
-
-// The user changed the settings: safe while other threads compute
-engine.setRules(isna)
-if (!engine.isCurrent(calc)) { /* prepare the place again */ }
-
-// Multi-core parallel batch across cities (rayon)
-val batch = engine.batchRange(listOf(makkah), "2020-01-01", "2029-12-31")
+println(mobileResolveCountry(rules, "YE").exceptions.map { it.name })   // the rule used, and where it differs
 ```
 
-### Swift (iOS / macOS)
+## Swift
+
 ```swift
-let engine = try MobilePrayerEngine(rules: nil)
-let makkah = MobileLocation(
-    latitude: 21.4225, longitude: 39.8262, timeZone: "Asia/Riyadh",
-    countryCode: "SA", cityName: "Makkah", asciiName: nil, cityId: nil, elevationM: 277.0
+let engine = try MobilePrayerEngine()   // calibrated countries by their official rule, Muslim World League elsewhere
+let makkah = MobileLocation(latitude: 21.4225, longitude: 39.8262, timeZone: "Asia/Riyadh", countryCode: "SA")
+let paris = MobileLocation(latitude: 48.8566, longitude: 2.3522, timeZone: "Europe/Paris", countryCode: "FR")
+
+let calc = try engine.prepare(location: makkah)   // prepare once, compute many days
+let day = try calc.day(year: 2026, month: 12, day: 22)
+print(day.fajr.time24, day.maghrib.time24)
+let months = Dictionary(grouping: try calc.year(year: 2026)) { $0.date.prefix(7) }
+
+let night = try calc.nightAt(timestampMs: Int64(Date().timeIntervalSince1970 * 1000))
+print(night.middle.time24, night.lastThird.time24)
+
+// What you set is applied everywhere, official rules included; the rest comes from the method
+var rules = MobileRules(
+    methods: [.calibrated, .localAuthority, .mwl],
+    countries: [MobileCountryRules(codes: ["FR"], methods: [.france])],
+    asr: .hanafi,
+    offsets: MobileMinutes(fajr: 2)
 )
-let berlin = MobileLocation(latitude: 52.52, longitude: 13.405, timeZone: "Europe/Berlin",
-    countryCode: "DE", cityName: "Berlin", asciiName: nil, cityId: nil, elevationM: 34.0)
+try engine.setRules(rules: rules)                 // safe while other threads compute
+rules.asr = .shafii
+let one = try engine.prepare(location: paris, rules: rules)   // rules for one place
 
-let calc = try engine.prepare(location: makkah)
-let day = try calc.day(year: 2026, month: 12, day: 15)
-let year = try calc.year(year: 2026)
+// Many places on all cores; a place may have its own rules
+let days = try engine.batchDay(places: [MobilePlace(location: makkah), MobilePlace(location: paris, rules: rules)],
+                               year: 2026, month: 12, day: 22)
 
-var isna = mobileRules(preset: .isna)
-isna.asrMadhhab = .hanafi
-isna.fajrOffsetMin = 2
-let berlinDay = try engine.prepareWith(location: berlin, rules: isna).day(year: 2026, month: 12, day: 15)
-let both = try engine.batchDayWith(places: [MobilePlace(location: makkah, rules: nil),
-                                            MobilePlace(location: berlin, rules: isna)], year: 2026, month: 12, day: 15)
-
-try engine.setRules(rules: isna)
-if !engine.isCurrent(prepared: calc) { /* prepare the place again */ }
-
-// Multi-core parallel batch across cities (rayon)
-let batch = try engine.batchRange(locations: [makkah], start: "2020-01-01", end: "2029-12-31")
+print(try mobileResolveCountry(rules: rules, countryCode: "YE").exceptions.map { $0.name })   // the rule used, and where it differs
 ```
 
-Rules given for a place replace the defaults entirely. A prepared place keeps the rules it was prepared with.
+## Rules
 
-### Official authorities
+**What you set is applied everywhere**, official rules included, and changes nothing else; what you leave out comes from
+the method. Without any setting the calibrated countries use their official rule and other places the Muslim World
+League's method. Only input without a meaning is refused: an unknown name, an empty list, an angle outside 8 to 24, an
+angle and an interval together.
 
-Besides the 23 calibrated countries, some authorities have their own model: `diyanet` (Türkiye, and its rule
-extended to cities worldwide), `dum-rt` (Tatarstan) and `takvim-izbih` (Bosnia and Herzegovina, Sandžak). They are
-off by default. Set `authorities` in the rules to `"auto"` (calibrated first, then the place's official body, then
-your method) or to an authority id. Each day reports `source` (`"calibrated"`, `"astronomical"` or `"authority"`)
-and `authority` (its id, or null):
+| Setting | What it does |
+|---|---|
+| `methods` | A method, or several in order: the first that covers the place computes it. Default: `calibrated`, then `mwl` |
+| `countries` | The same settings for some countries only |
+| `fajrAngle` `ishaAngle` | Degrees of the sun below the horizon (8 to 24) |
+| `ishaInterval` | Isha this many minutes after maghrib, all year, instead of an angle |
+| `ramadanIshaInterval` | The same in Ramadan only |
+| `maghribAngle` | Degrees at maghrib, instead of sunset |
+| `asr` | `shafii`, `maliki`, `hanbali` (one shadow length), `hanafi` (two), or your own length (0.5 to 3) |
+| `highLatitude` | Where the sun does not reach the angle: `angle_based`, `one_seventh`, `middle_of_the_night`, `nearest_latitude`, `none` |
+| `rounding` | `nearest`, `ceil`, `floor`, `none` (keeps the seconds), for all prayers or some |
+| `offsets` | Your minutes, for all prayers or some; always added |
+| `methodOffsets` | `false` leaves out the method's own minutes |
+| `elevation` `elevationOnTwilight` `elevationCoeff` | Whether and how height counts |
+| `sunriseDip` `sunsetDip` | Degrees of the sun's centre below the horizon at sunrise and sunset |
+| `shafaq` | Twilight in the `moonsighting` method: `general`, `ahmer`, `abyad` |
+| `midnightRule` | Where the night ends: `maghrib_to_fajr`, `maghrib_to_sunrise` |
 
-```kotlin
-val auto = MobilePrayerEngine(mobileRules(null).copy(authorities = "auto"))
-val kazan = MobileLocation(55.7963, 49.1088, "Europe/Moscow", "RU", "Kazan", null, null, 60.0)
-println(auto.day(kazan, 2026, 12u, 15u).authority)   // dum-rt
-```
+**Methods.** `calibrated` is the official rule of the 23 calibrated countries. `local_authority` is the official body of
+the place where it has a model of its own: `diyanet` (Türkiye), `dum-rt` (Tatarstan), `takvim-izbih` (Bosnia and
+Herzegovina, Sandžak). Each of the three can also be named; `diyanet` then covers cities worldwide. The others are
+fixed angles and work everywhere: `mwl`, `isna`, `egypt`, `umm_al_qura`, `karachi`, `dubai`, `qatar`, `kuwait`,
+`singapore`, `turkey_diyanet`, `moonsighting`, `gulf`, `france`, `russia`, `jakim`, `kemenag`, `tunisia`, `algeria`,
+`morocco`, `portugal`, `jordan`. They must therefore come last in the list.
 
----
+In Kotlin and Swift the names are enum cases: `MobileMethod.UMM_AL_QURA` and `.ummAlQura`. `none` is `NO_TIME` /
+`.noTime` for `highLatitude` and `KEEP_SECONDS` / `.keepSeconds` for `rounding`, because `.none` on a Swift optional
+means nil. Per-prayer settings take `MobileMinutes(fajr = 2.0)` or `MobileMinutes(all = 1.0)`.
 
-## 2. Drop-In `adhan` Compatibility (1-Line Migration)
+Change rules with `copy(...)` in Kotlin, or a `var` in Swift, and store them with `mobileRulesToJson` /
+`mobileRulesFromJson`. Rules given for a place replace the engine's entirely. A prepared place keeps the rules it was prepared with.
 
-### Kotlin (`MihrabAdhan.kt`)
-```kotlin
-import com.mihrabhub.prayer.adhan.*
+Also: `mobileImsak(day, minutes)`, `calc.compare(csv)` against a published table, `mobileMethods()`,
+`mobileQibla(lat, lng)`. An imsak time takes the minutes you choose, from 0 to 20 before fajr. It is for products that show such a time; the
+fast begins at fajr.
 
-// Optional: activate official 23-country calibration globally without editing existing call sites
-MihrabAdhan.useCalibrated(true)
-
-val pt = PrayerTimes(
-    Coordinates(21.4225, 39.8262),
-    DateComponents(2026, 12, 15),
-    CalculationMethod.MUSLIM_WORLD_LEAGUE.getParameters()
-)
-println("${pt.fajr} · ${pt.maghrib}")
-```
-
-### Swift (`MihrabAdhan.swift`)
-```swift
-MihrabAdhan.useCalibrated(true)
-
-let pt = PrayerTimes(
-    coordinates: Coordinates(latitude: 21.4225, longitude: 39.8262),
-    date: DateComponents(year: 2026, month: 12, day: 15),
-    calculationParameters: CalculationMethod.muslimWorldLeague.params
-)
-print(pt?.fajr ?? "", pt?.maghrib ?? "")
-```
+Upgrading from 2.x: see [MIGRATION-3.0.md](https://github.com/mihrabhub/mihrab-prayer/blob/main/docs/MIGRATION-3.0.md).
 
 ---
 

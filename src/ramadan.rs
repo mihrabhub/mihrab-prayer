@@ -6,6 +6,7 @@
 use chrono::NaiveDate;
 use std::sync::OnceLock;
 
+/// Whether a date (`YYYY-MM-DD`) is in Ramadan by the Umm al-Qura calendar, or `None` outside 1900 to 2100.
 pub fn is_ramadan(date: &str) -> Option<bool> {
     if !("1900-01-01"..="2100-12-31").contains(&date) {
         return None;

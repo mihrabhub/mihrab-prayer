@@ -26,10 +26,10 @@ fn main() {
     let tr = Location::new(41.0082, 28.9784, "Europe/Istanbul").with_country("TR").with_elevation(39.0);
     let de = Location::new(52.52, 13.405, "Europe/Berlin").with_country("DE");
     let no = Location::new(69.6492, 18.9553, "Europe/Oslo").with_country("NO");
-    let cal = PrayerEngine::calibrated();
+    let cal = PrayerEngine::new(Rules::using([Method::Calibrated]));
     let auto = PrayerEngine::default();
-    let astro = PrayerEngine::preset(MethodPreset::Mwl);
-    let msc = PrayerEngine::preset(MethodPreset::MoonsightingCommittee);
+    let astro = PrayerEngine::new(MethodPreset::Mwl.into());
+    let msc = PrayerEngine::new(MethodPreset::MoonsightingCommittee.into());
 
     let golden: Vec<serde_json::Value> = serde_json::from_str(include_str!("../data/golden.json")).unwrap();
     let mut cities: Vec<Location> = golden.iter().map(|g| {

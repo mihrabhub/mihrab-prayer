@@ -6,7 +6,7 @@
 //! a model is the code that turns those rules into times. Rules that are plain numbers live in the spec,
 //! rules that are procedures (Diyanet's polar rules, say) live in a named model.
 //!
-//! Adding an authority: add its spec, register it in [`SPECS`], and — only if no existing model fits —
+//! Adding an authority: add its spec, register it in `SPECS`, and — only if no existing model fits —
 //! add a model. Every authority ships with a frozen reference sample and passes its gate first.
 //!
 //! When two authorities cover one country, the one with the higher `priority` in its coverage entry is
@@ -21,6 +21,7 @@ use serde_json::Value;
 use std::sync::OnceLock;
 
 use crate::error::PrayerError;
+use crate::rules::{Applied, Config, HighLatitudeRule, MethodPreset, RoundingMode, RegionRule, Settings};
 
 /// One day from an authority model: minutes since local midnight, `None` where the authority
 /// publishes no time. Order: fajr, sunrise, dhuhr, asr, maghrib, isha.
@@ -269,6 +270,95 @@ pub fn year_minutes(
         Some("takvim-izbih-2026") => takvim::year_minutes(lat, lng, year),
         other => Err(PrayerError::InvalidParameter(format!("{id}: unsupported model {other:?}"))),
     }
+}
+
+/// Whether the authority covers the place.
+pub(crate) fn covers_location(id: &str, country_code: &str, lat: f64, lng: f64) -> bool {
+    spec(id).is_some_and(|s| coverage_at(s, country_code, Some((lat, lng))).is_some())
+}
+
+/// The regions of a country an authority covers, when it does not cover all of it: their names.
+pub(crate) fn regions(id: &str, country_code: &str) -> Vec<String> {
+    let Some(e) = spec(id).and_then(|s| coverage_entry(s, country_code)) else { return Vec::new() };
+    e["regions"].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_owned)).collect()
+}
+
+/// The authorities that are the official body in some regions of a country.
+pub(crate) fn regional_officials(country_code: &str) -> Vec<&'static str> {
+    registry()
+        .iter()
+        .filter(|s| {
+            is_verified(s)
+                && coverage_entry(s, country_code)
+                    .is_some_and(|e| e["regions"].is_array() && e["role"].as_str() == Some("official"))
+        })
+        .map(|s| s.id)
+        .collect()
+}
+
+/// The authority's published parameters, for the times a setting changes (see [`PreparedAuthority`]).
+fn parameters(id: &str, country_code: &str) -> Option<Config> {
+    let s = spec(id)?;
+    let v = &s.value;
+    let mut c = Config::preset(MethodPreset::Mwl);
+    c.fajr_angle = v["angles"]["fajr_deg"].as_f64()?;
+    c.isha_angle = coverage_entry(s, country_code)?["isha_deg"].as_f64().or(v["angles"]["isha"]["deg"].as_f64())?;
+    c.shadow = if v["asr"].as_str() == Some("hanafi") { 2.0 } else { 1.0 };
+    c.elevation = false;
+    c.high_latitude = HighLatitudeRule::AngleBased;
+    for (i, p) in PRAYER_KEYS.iter().enumerate() {
+        c.method_offsets[i] = v["temkin_min"][p].as_f64().unwrap_or(0.0);
+    }
+    if v["model"].as_str() == Some("dum-rt-2026") {
+        use RoundingMode::{Ceil, Floor, Nearest};
+        c.rounding = [Floor, Ceil, Nearest, Ceil, Ceil, Ceil];
+        c.method_offsets[3] = 0.5;
+    }
+    Some(c)
+}
+
+/// An authority's angles at fajr and isha; `None` when an angle depends on the country.
+pub(crate) fn angles(id: &str) -> (Option<f64>, Option<f64>) {
+    spec(id).map_or((None, None), |s| {
+        let a = &s.value["angles"];
+        (a["fajr_deg"].as_f64(), a["isha"]["deg"].as_f64())
+    })
+}
+
+/// Times the authority fixes all year: the model's 12:00 dhuhr (DUM RT) and a city's own.
+fn fixed_all_year(id: &str) -> serde_json::Map<String, Value> {
+    let mut m = serde_json::Map::new();
+    if id == "dum-rt" {
+        m.insert("dhuhr".into(), "12:00".into());
+    }
+    m
+}
+
+fn city_rule(c: &Value) -> RegionRule {
+    let mut changes = serde_json::Map::new();
+    changes.insert("fixed".into(), c["fixed"].clone());
+    RegionRule { name: c["name"].as_str().unwrap_or("?").into(), name_ar: None, method: None, changes }
+}
+
+/// The rule of an authority in a country, or at a place.
+pub(crate) fn applied(id: &'static str, country_code: &str, at: Option<(f64, f64)>, s: &Settings) -> Option<Applied> {
+    let mut a = Applied::from_config(id, Some(country_code), &parameters(id, country_code)?.apply(s), s);
+    a.fixed = fixed_all_year(id);
+    match at {
+        Some((lat, lng)) => {
+            if let Some(c) = city_exception(id, country_code, lat, lng) {
+                if let Some(f) = c["fixed"].as_object() {
+                    a.fixed.extend(f.clone());
+                }
+                a.exceptions.push(city_rule(c));
+            }
+        }
+        None => {
+            let cities = spec(id)?.value["cities"].as_array().into_iter().flatten();
+            a.exceptions.extend(cities.filter(|c| c["cc"].as_str() == Some(country_code)).map(city_rule));
+        }
+    }
+    Some(a)
 }
 
 /// Direct access to the Diyanet model with an explicit isha angle (study and gate use).

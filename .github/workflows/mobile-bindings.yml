@@ -1,7 +1,7 @@
 name: Mobile bindings (Swift, Kotlin)
 
-# Builds the UniFFI mobile library, generates the Swift and Kotlin bindings, compiles them with the
-# MihrabAdhan wrappers and runs bindings/mobile/tests against the real library.
+# Builds the UniFFI mobile library, generates the Swift and Kotlin bindings, compiles them
+# and runs bindings/mobile/tests against the real library.
 on:
   workflow_dispatch:
   pull_request:
@@ -27,7 +27,7 @@ jobs:
         working-directory: bindings/mobile
         run: |
           swiftc -O -module-name MihrabCheck -I gen -Xcc -fmodule-map-file=gen/mihrab_prayer_mobileFFI.modulemap \
-            gen/mihrab_prayer_mobile.swift swift/MihrabAdhan.swift tests/main.swift \
+            gen/mihrab_prayer_mobile.swift tests/main.swift \
             -L target/release -lmihrab_prayer_mobile -o swift_check
           LD_LIBRARY_PATH=target/release ./swift_check
 
@@ -54,5 +54,5 @@ jobs:
           curl -fsSLo jna.jar https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar
           echo "67bf3eaea4f0718cb376a181a629e5f88fa1c9dd  jna.jar" | sha1sum -c -
           unzip -l jna.jar | grep -q com/sun/jna/Pointer.class
-          kotlinc/bin/kotlinc -cp jna.jar -d check.jar gen/uniffi/mihrab_prayer_mobile/mihrab_prayer_mobile.kt kotlin/MihrabAdhan.kt tests/KotlinCheck.kt
+          kotlinc/bin/kotlinc -cp jna.jar -d check.jar gen/uniffi/mihrab_prayer_mobile/mihrab_prayer_mobile.kt tests/KotlinCheck.kt
           java -Djna.library.path=target/release -cp "jna.jar:check.jar:kotlinc/lib/kotlin-stdlib.jar" KotlinCheckKt kotlin-dump.txt

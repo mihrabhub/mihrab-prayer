@@ -1,110 +1,121 @@
-// Kotlin binding check: compiled with the generated UniFFI bindings + MihrabAdhan.kt, run on the JVM with JNA (>= 5.12)
-// against the mobile library. Writes a dump compared with the core by _regression tooling.
-import com.mihrabhub.prayer.adhan.*
+// Kotlin binding check: compiled with the generated UniFFI bindings, run on the JVM with JNA against the mobile library.
+// Usage: KotlinCheckKt [output file]. With one it also writes times that _regression compares with the other languages.
 import uniffi.mihrab_prayer_mobile.*
 import java.io.File
-import java.time.ZoneId
 
 fun check(ok: Boolean, what: String) { if (!ok) { System.err.println("FAIL: $what"); kotlin.system.exitProcess(1) }; println("ok: $what") }
 
-fun loc(lat: Double, lng: Double, tz: String, cc: String?) = MobileLocation(lat, lng, tz, cc, null, null, null, 0.0)
+fun fails(text: String, f: () -> Unit): Boolean = try { f(); false } catch (e: MobilePrayerException) { text in (e.message ?: "") }
 
-fun rules(preset: MobileMethodPreset? = null, mode: MobileCalculationMode = MobileCalculationMode.AUTO, authorities: String? = null,
-          madhhab: MobileAsrMadhhab = MobileAsrMadhhab.SHAFII, hl: MobileHighLatitudeRule = MobileHighLatitudeRule.ANGLE_BASED) =
-    MobileRules(mode, preset, null, null, null, madhhab, hl, MobileRoundingMode.NEAREST, null, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, authorities)
+fun times(d: MobilePrayerDay) = mobileTimes(d).joinToString(" ") { it.time24 }
 
-fun line(key: String, d: MobilePrayerDay) = "$key|${d.date}|${d.source}|${d.authority ?: ""}|" +
-    listOf(d.fajr, d.sunrise, d.dhuhr, d.asr, d.maghrib, d.isha).joinToString(",") { it.minutes?.toInt()?.toString() ?: "-" }
+val kazan = MobileLocation(55.7963, 49.1088, "Europe/Moscow", "RU")
+val berlin = MobileLocation(52.52, 13.405, "Europe/Berlin", "DE")
+val rabat = MobileLocation(34.0209, -6.8416, "Africa/Casablanca", "MA")
+val sarajevo = MobileLocation(43.8486, 18.3564, "Europe/Sarajevo", "BA")
 
 // The README's Kotlin examples, verbatim: they must compile and run.
 fun readmeExamples() {
+    // README-BEGIN
+    val engine = MobilePrayerEngine()   // calibrated countries by their official rule, Muslim World League elsewhere
+    val makkah = MobileLocation(21.4225, 39.8262, "Asia/Riyadh", countryCode = "SA")
+    val paris = MobileLocation(48.8566, 2.3522, "Europe/Paris", countryCode = "FR")
 
-    val engine = MobilePrayerEngine(null)   // default rules: calibrated where available, MWL elsewhere
-    val makkah = MobileLocation(
-        latitude = 21.4225, longitude = 39.8262, timeZone = "Asia/Riyadh",
-        countryCode = "SA", cityName = "Makkah", asciiName = null, cityId = null, elevationM = 277.0
+    val calc = engine.prepare(makkah)               // prepare once, compute many days
+    val day = calc.day(2026, 12u, 22u)
+    println("${day.fajr.time24} ${day.maghrib.time24}")
+    val months = calc.year(2026).groupBy { it.date.take(7) }
+
+    val night = calc.nightAt(System.currentTimeMillis())
+    println("${night.middle.time24} ${night.lastThird.time24}")
+
+    // What you set is applied everywhere, official rules included; the rest comes from the method
+    val rules = MobileRules(
+        methods = listOf(MobileMethod.CALIBRATED, MobileMethod.LOCAL_AUTHORITY, MobileMethod.MWL),
+        asr = MobileAsr.Hanafi,
+        offsets = MobileMinutes(fajr = 2.0),
+        countries = listOf(MobileCountryRules(listOf("FR"), methods = listOf(MobileMethod.FRANCE))),
     )
-    val berlin = MobileLocation(52.52, 13.405, "Europe/Berlin", "DE", "Berlin", null, null, 34.0)
-    
-    // Prepare once, compute any number of days/months/years with zero repeated setup
-    val calc = engine.prepare(makkah)
-    val day = calc.day(2026, 12u, 15u)
-    val year = calc.year(2026)
-    
-    // Rules: start from the defaults or a preset, change what you need
-    val isna = mobileRules(MobileMethodPreset.ISNA).copy(asrMadhhab = MobileAsrMadhhab.HANAFI, fajrOffsetMin = 2.0)
-    val berlinDay = engine.prepareWith(berlin, isna).day(2026, 12u, 15u)             // rules for one place
-    val both = engine.batchDayWith(listOf(MobilePlace(makkah, null), MobilePlace(berlin, isna)), 2026, 12u, 15u)
-    
-    // The user changed the settings: safe while other threads compute
-    engine.setRules(isna)
-    if (!engine.isCurrent(calc)) { /* prepare the place again */ }
-    
-    // Multi-core parallel batch across cities (rayon)
-    val batch = engine.batchRange(listOf(makkah), "2020-01-01", "2029-12-31")
-    check(berlinDay == MobilePrayerEngine(isna).day(berlin, 2026, 12u, 15u) && both[1] == berlinDay && !engine.isCurrent(calc) && batch[0].size == 3653, "README example")
-    val auto = MobilePrayerEngine(mobileRules(null).copy(authorities = "auto"))
-    val kazan = MobileLocation(55.7963, 49.1088, "Europe/Moscow", "RU", "Kazan", null, null, 60.0)
-    check(auto.day(kazan, 2026, 12u, 15u).authority == "dum-rt" && day.fajr.time24.isNotEmpty() && year.size == 365, "README authorities example")
-}
+    engine.setRules(rules)                          // safe while other threads compute
+    val one = engine.prepare(paris, rules.copy(asr = MobileAsr.Shafii))   // rules for one place
 
-// The site's Kotlin example (mihrabhub.com/prayer/library), verbatim.
-fun siteExample() {
-    val engine = MobilePrayerEngine.calibrated()
-    val makkah = MobileLocation(21.4225, 39.8262, "Asia/Riyadh", "SA", "Makkah", null, null, 277.0)
-    val day = engine.prepare(makkah).day(2026, 12u, 15u)
-    check(day.source == "calibrated", "site example")
+    // Many places on all cores; a place may have its own rules
+    val days = engine.batchDay(listOf(MobilePlace(makkah), MobilePlace(paris, rules)), 2026, 12u, 22u)
+
+    println(mobileResolveCountry(rules, "YE").exceptions.map { it.name })   // the rule used, and where it differs
+    // README-END
+    check(months.size == 12 && one.applied().method == MobileMethod.FRANCE && days.size == 2 && !engine.isCurrent(calc), "README example")
 }
 
 fun main(args: Array<String>) {
     readmeExamples()
-    siteExample()
-    val out = File(args[0]).printWriter()
-    val kazan = loc(55.7963, 49.1088, "Europe/Moscow", "RU")
-    val berlin = loc(52.52, 13.405, "Europe/Berlin", "DE")
-    // authorities through the mobile engine: a whole year each
-    val auto = MobilePrayerEngine(rules(authorities = "auto"))
-    auto.year(kazan, 2026).forEach { out.println(line("auto|kazan", it)) }
-    MobilePrayerEngine(rules(authorities = "diyanet")).year(berlin, 2026).forEach { out.println(line("diyanet|berlin", it)) }
-    MobilePrayerEngine(rules(authorities = "takvim-izbih")).year(loc(43.8486, 18.3564, "Europe/Sarajevo", "BA"), 2026).forEach { out.println(line("izbih|sarajevo", it)) }
-    MobilePrayerEngine(null).year(berlin, 2026).forEach { out.println(line("default|berlin", it)) }
-    MobilePrayerEngine(rules(preset = MobileMethodPreset.JORDAN, mode = MobileCalculationMode.ASTRONOMICAL_ONLY)).year(loc(31.95, 35.93, "Asia/Amman", "JO"), 2026).forEach { out.println(line("jordan|amman", it)) }
-    // the adhan-style wrapper
-    for ((name, m) in listOf("mwl" to CalculationMethod.MUSLIM_WORLD_LEAGUE, "isna" to CalculationMethod.NORTH_AMERICA, "cal" to CalculationMethod.CALIBRATED)) {
-        for (mo in 1..12) {
-            val pt = PrayerTimes(Coordinates(34.0209, -6.8416), DateComponents(2026, mo, 15), CalculationParameters(method = m, madhab = Madhab.HANAFI),
-                ZoneId.of("Africa/Casablanca"), "MA")
-            out.println(line("adhan|$name|rabat", pt.day))
-        }
-    }
-    out.close()
+    val e = MobilePrayerEngine()
+    val auto = MobilePrayerEngine(MobileRules(methods = listOf(MobileMethod.CALIBRATED, MobileMethod.LOCAL_AUTHORITY, MobileMethod.MWL)))
+    check(auto.day(kazan, 2026, 6u, 1u).authority == "dum-rt", "local authority in Kazan")
+    check(auto.day(berlin, 2026, 6u, 1u).source == "astronomical", "none in Berlin")
+    check(auto.day(rabat, 2026, 6u, 1u).source == "calibrated", "calibrated first in Rabat")
+    check(MobileMethod.values().toList() == mobileMethods().map { it.method }, "every method is listed")
+    for (m in MobileMethod.values()) if (m.ordinal >= 5) MobilePrayerEngine(MobileRules(methods = listOf(m))).day(berlin, 2026, 6u, 1u)
 
-    check(auto.day(kazan, 2026, 6u, 1u).authority == "dum-rt", "auto picks dum-rt in Kazan")
-    check(auto.day(berlin, 2026, 6u, 1u).authority == null, "Diyanet not auto in Berlin")
-    check(auto.day(loc(34.0209, -6.8416, "Africa/Casablanca", "MA"), 2026, 6u, 1u).source == "calibrated", "calibrated first")
-    // one engine, rules per place, changes after setup
-    val e = MobilePrayerEngine(null)
-    val isna = rules(preset = MobileMethodPreset.ISNA, mode = MobileCalculationMode.ASTRONOMICAL_ONLY, madhhab = MobileAsrMadhhab.HANAFI)
-    val want = MobilePrayerEngine(isna).day(berlin, 2026, 6u, 1u)
-    check(e.prepareWith(berlin, isna).day(2026, 6u, 1u) == want, "prepareWith equals an engine with those rules")
-    val b = e.batchDayWith(listOf(MobilePlace(kazan, null), MobilePlace(berlin, isna), MobilePlace(berlin, rules(authorities = "diyanet"))), 2026, 6u, 1u)
-    check(b[0] == e.day(kazan, 2026, 6u, 1u) && b[1] == want && b[2].authority == "diyanet", "batchDayWith: rules per place")
-    val places = listOf(MobilePlace(kazan, null), MobilePlace(berlin, isna))
-    val m = e.batchMonthWith(places, 2026, 2u); val y = e.batchYearWith(places, 2026); val g = e.batchRangeWith(places, "2026-03-01", "2026-03-09")
-    check(m[0] == e.month(kazan, 2026, 2u) && m[1] == e.prepareWith(berlin, isna).month(2026, 2u), "batchMonthWith")
-    check(y[0] == e.year(kazan, 2026) && y[1] == e.prepareWith(berlin, isna).year(2026), "batchYearWith")
-    check(g[1] == e.prepareWith(berlin, isna).range("2026-03-01", "2026-03-09") && g[1].size == 9, "batchRangeWith")
-    for (pr in MobileMethodPreset.values()) MobilePrayerEngine(rules(preset = pr)).day(berlin, 2026, 6u, 1u)
-    check(true, "every preset, the 7 new ones included")
+    // every setting reaches the engine, official rules included
+    val country = MobileCountryRules(listOf("FR", "BE"), methods = listOf(MobileMethod.FRANCE), asr = MobileAsr.Hanafi, offsets = MobileMinutes(isha = -2.0))
+    val all = MobileRules(
+        methods = listOf(MobileMethod.CALIBRATED, MobileMethod.MOONSIGHTING), countries = listOf(country), fajrAngle = 16.0,
+        ishaInterval = 80.0, ramadanIshaInterval = 100.0, maghribAngle = 4.0, asr = MobileAsr.Shadow(1.5),
+        highLatitude = MobileHighLatitude.NO_TIME, rounding = MobileRoundingByPrayer(fajr = MobileRounding.FLOOR),
+        offsets = MobileMinutes(all = 1.0), methodOffsets = false, elevation = true, elevationOnTwilight = true, elevationCoeff = 0.03,
+        sunriseDip = 0.8, sunsetDip = 0.9, shafaq = MobileShafaq.AHMER, midnightRule = MobileMidnight.MAGHRIB_TO_SUNRISE)
+    val a = mobileResolve(all, rabat)
+    check(a.fajrAngle == 16.0 && a.ishaInterval == 80.0 && a.ramadanIshaInterval == 100.0 && a.maghribAngle == 4.0 && a.asr == MobileAsr.Shadow(1.5) &&
+        a.highLatitude == MobileHighLatitude.NO_TIME && a.rounding.fajr == MobileRounding.FLOOR && a.offsets.asr == 1.0 &&
+        a.methodOffsets.dhuhr == 0.0 && a.custom.size == 16, "every setting is applied in Morocco")
+    val fr = mobileResolveCountry(all, "FR")
+    check(fr.method == MobileMethod.FRANCE && fr.asr == MobileAsr.Hanafi && fr.offsets.isha == -2.0 && fr.offsets.fajr == 1.0, "country rules")
+    val again = mobileRulesFromJson(mobileRulesToJson(all))
+    check(mobileRulesToJson(again) == mobileRulesToJson(all) && mobileResolve(again, rabat) == a, "rules survive JSON")
+    check(times(MobilePrayerEngine(MobileRules(asr = MobileAsr.Hanafi)).day(rabat, 2026, 12u, 22u)) == "05:54 07:26 12:31 15:45 17:27 18:47", "hanafi asr in Rabat")
+    val sa = MobilePrayerEngine(MobileRules(ishaInterval = 80.0)).day(MobileLocation(21.4225, 39.8262, "Asia/Riyadh", "SA"), 2026, 2u, 25u)
+    check(sa.isRamadan && sa.isha.timestampMs!! - sa.maghrib.timestampMs!! == 80 * 60000L, "an interval holds in Ramadan too")
+
+    val calc = e.prepare(rabat)
+    val day = calc.day(2026, 12u, 22u)
+    val night = calc.night(2026, 12u, 22u)
+    check(night.middle.time24 == "23:41" && calc.nightAt(night.end.timestampMs!! - 60000) == night, "night and nightAt")
+    check(mobileImsak(day, 10.0).time24 == "05:44" && mobileImsak(day, -10.0).time24 == "05:44" && fails("20 minutes") { mobileImsak(day, 21.0) }, "imsak")
+    check(calc.applied().methodOffsets.dhuhr == 5.0 && calc.withRules(MobileRules(asr = MobileAsr.Hanafi)).day(2026, 12u, 22u).asr.time24 == "15:45", "applied and withRules")
+    val report = calc.compare("date,fajr,isha\n2026-12-22,05:54,18:48\n")
+    check(report.exact == 50.0 && report.within1 == 100.0 && report.worst.single().prayer == "isha", "compare")
+    check(mobileResolveCountry(MobileRules(), "YE").exceptions.any { it.name == "Marib" && it.nameAr != null && it.changes["fajr_angle"] == "17.0" }, "exceptions")
+
+    val isna = MobileRules(methods = listOf(MobileMethod.ISNA), asr = MobileAsr.Hanafi, offsets = MobileMinutes(fajr = 2.0))
+    val places = listOf(MobilePlace(kazan), MobilePlace(berlin, isna))
+    val own = e.prepare(berlin, isna)
+    val want = own.day(2026, 6u, 1u)
+    check(want == MobilePrayerEngine(isna).day(berlin, 2026, 6u, 1u) && e.batchDay(places, 2026, 6u, 1u) == listOf(e.day(kazan, 2026, 6u, 1u), want), "batchDay: rules per place")
+    check(e.batchMonth(places, 2026, 2u) == listOf(e.month(kazan, 2026, 2u), own.month(2026, 2u)) &&
+        e.batchYear(places, 2026) == listOf(e.year(kazan, 2026), own.year(2026)) &&
+        e.batchRange(places, "2026-03-01", "2026-03-09")[1] == own.range("2026-03-01", "2026-03-09"), "other batches")
+
     val p = e.prepare(berlin)
     check(e.isCurrent(p), "prepared is current")
     e.setRules(isna)
-    check(!e.isCurrent(p) && e.day(berlin, 2026, 6u, 1u) == want, "setRules: new defaults, old prepared is a snapshot")
+    check(!e.isCurrent(p) && e.day(berlin, 2026, 6u, 1u) == want && e.rules() == e.prepare(berlin).rules(), "setRules: new defaults, old prepared is a snapshot")
     val threads = (1..4).map { Thread { repeat(30) { e.day(berlin, 2026, 6u, 1u) } }.also { it.start() } }
-    repeat(30) { i -> e.setRules(if (i % 2 == 0) isna else rules()) }
+    repeat(30) { i -> e.setRules(if (i % 2 == 0) isna else MobileRules()) }
     threads.forEach { it.join() }
     check(true, "setRules while other threads compute")
-    var threw = false
-    try { MobilePrayerEngine(rules(authorities = "nope")) } catch (ex: MobilePrayerException) { threw = true }
-    check(threw, "unknown authority is an error")
+
+    check(fails("empty") { MobilePrayerEngine(MobileRules(methods = emptyList())) }, "empty methods")
+    check(fails("never") { MobilePrayerEngine(MobileRules(methods = listOf(MobileMethod.MWL, MobileMethod.ISNA))) }, "order of methods")
+    check(fails("not both") { MobilePrayerEngine(MobileRules(ishaAngle = 17.0, ishaInterval = 90.0)) }, "angle and interval")
+    check(fails("cover") { e.prepare(berlin, MobileRules(methods = listOf(MobileMethod.CALIBRATED))) }, "not covered")
+    check(fails("empty") { e.batchDay(emptyList(), 2026, 6u, 1u) } && fails("no such day") { e.day(berlin, 2026, 2u, 30u) }, "empty batch, bad date")
+
+    if (args.isNotEmpty()) File(args[0]).printWriter().use { out ->
+        File(args[0] + ".mobile-cases").readLines().forEachIndexed { i, l ->   // lat, lng, zone, country and the rules' JSON, by tabs
+            val (lat, lng, tz, cc, json) = l.split("\t")
+            val calcs = MobilePrayerEngine(mobileRulesFromJson(json)).prepare(MobileLocation(lat.toDouble(), lng.toDouble(), tz, cc))
+            calcs.year(2026).forEach { d -> out.print("$i|${d.date}|${d.source}|${d.authority ?: ""}|" + mobileTimes(d).joinToString(",") { "${it.timestampMs ?: "-"}" } + "\n") }
+        }
+    }
 }

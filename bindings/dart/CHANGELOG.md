@@ -1,5 +1,27 @@
+## 3.0.0
+
+Without settings, no time changes from 2.0.1. The API changes; see [docs/MIGRATION-3.0.md](https://github.com/mihrabhub/mihrab-prayer/blob/main/docs/MIGRATION-3.0.md).
+
+- **What you set is applied everywhere.** Every setting now works on the official rules too, where 2.x ignored most of
+  them. What you leave out comes from the method.
+- **One flat `Rules`, the same in every language.** `use` lists the methods to try in order (calibrated countries,
+  authorities, presets), and `countries` holds what differs in some countries. The modes, presets, `precaution` and
+  nested objects are gone.
+- **An isha interval holds all year,** Ramadan included, unless you set `ramadan_isha_interval`.
+- **See the rule in effect:** `applied` at a place, `resolve` for a place or a country, with the regions that differ.
+- **Compare with a published table:** `compare` reads a CSV table and reports how many times agree, by prayer.
+- **The night and imsak are functions:** `night`, `night_at` (the night in progress) and `imsak(minutes)`.
+- **Asr by any shadow length,** and `maliki` and `hanbali` as names.
+- **Kotlin, Swift, Dart and JavaScript follow the same shape:** engine, prepared place, rules per place, and optional
+  arguments that can be left out. Dart is typed; JavaScript has classes and throws `Error` objects.
+
 ## 2.0.1
 
+Not published on its own: these changes reach the registries with 3.0.0.
+
+- **The adhan compatibility layers are removed** (`mihrab_prayer.adhan`, `MihrabAdhan.kt`, `MihrabAdhan.swift`).
+  They used Mihrab's own calculation behind adhan's names, so their times were often not adhan's. Use `Rules` and
+  `PrayerEngine`; the Python README shows the matching names.
 - **High latitudes: sunset after midnight.** Where the sun sets after local midnight (Reykjavik and Nuuk around the
   June solstice) maghrib, isha and the sunnah times were missing. They are now given, with their instants on the next
   calendar day; so is a sunrise that falls before local midnight. No time that 2.0.0 gave is moved, except asr, fajr
@@ -8,8 +30,14 @@
 - **macOS and Swift files are back.** No macOS runner was available for the 2.0.0 release, so it has no macOS wheel,
   dylib or Swift package. They are now cross-compiled on Linux, and nothing is
   published until every package is built. The XCFramework's module map has the name Xcode looks for.
-- **Swift: `MihrabAdhan.swift` compiles.** The adhan-swift style wrapper had a missing argument label. The Swift
-  bindings are now compiled and run against the library before every release.
+- **Swift is tested.** The Swift bindings are now compiled and run against the library before every release.
+- **Hanafi asr in the calibrated countries.** `asr_madhhab: hanafi` was silently ignored there. It now gives the later
+  asr with everything else the country's rule uses; the other five times do not move. With the default madhhab nothing
+  changes. Kazakhstan and Kyrgyzstan, whose official asr is Hanafi, are as before.
+- **Types and documentation in every language.** Python ships type hints and JavaScript full TypeScript types (it had
+  `any`), so editors show every setting, its accepted values and what it does. Every public item of the Rust, Kotlin,
+  Swift, Dart and C interfaces is documented, including which settings a calibrated country does not apply. In
+  JavaScript `rules` may now be left out; in Python an unknown name raises an error that lists the accepted ones.
 - **One solar almanac for every engine.** The Diyanet, DUM RT and IZBiH models had their own (Meeus ch. 25); they now
   use the USNO almanac of the calibrated and astronomical engines. About 1.8% of these authorities' times move by one
   minute (one time in 652,000 by more: Kiruna, 11 December, asr +7). Agreement with the published tables is the same

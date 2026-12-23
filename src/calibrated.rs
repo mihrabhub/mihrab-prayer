@@ -7,6 +7,8 @@ use chrono::{Datelike, NaiveDate};
 use crate::tz::Zone;
 use serde_json::{json, Value};
 use std::sync::OnceLock;
+
+use crate::rules::{Applied, Config, HighLatitudeRule, RoundingMode, RegionRule, Settings, Shafaq};
 const RAD: f64 = std::f64::consts::PI / 180.;
 const DAY: f64 = 86400000.;
 const MIN: f64 = 60000.;
@@ -93,6 +95,10 @@ fn jakim_grid() -> Option<&'static ZoneGrid> {
 
 /// The JAKIM zone containing a point, if any.
 pub(crate) fn jakim_zone(lat: f64, lng: f64) -> Option<JakimZone> {
+    jakim_grid()?.zones.get(jakim_zone_index(lat, lng)?).copied()
+}
+
+fn jakim_zone_index(lat: f64, lng: f64) -> Option<usize> {
     let g = jakim_grid()?;
     let r = ((lat - g.lat0) / g.step).floor();
     let c = ((lng - g.lng0) / g.step).floor();
@@ -104,13 +110,12 @@ pub(crate) fn jakim_zone(lat: f64, lng: f64) -> Option<JakimZone> {
     for &(v, len) in &g.rows[r] {
         x += len as usize;
         if c < x {
-            return if v == 0 { None } else { g.zones.get(v as usize - 1).copied() };
+            return (v as usize).checked_sub(1);
         }
     }
     None
 }
 
-/// The zone for a calibrated location, when its country uses JAKIM zones.
 /// Morocco's elevation grid (data/ma-srtm-elevation.bin, built by tools/build_ma_grid.py from SRTM, courtesy of
 /// NASA/USGS): for each 0.025° cell from 21°N, 18°W (600 rows x 680 columns), the highest terrain within 2 km,
 /// rounded up to 50 m. This is how the Ministry's published altitudes behave. Each row is a stream of bytes:
@@ -658,38 +663,16 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
     )
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CalibratedRounding {
-    Floor,
-    Nearest,
-    Ceil,
-    AssabileSafe,
-    BhZubarahFloor,
-    KgDhuhrNearest,
-}
-
-impl CalibratedRounding {
-    fn from_str(mode: &str) -> Self {
-        match mode {
-            "nearest" => Self::Nearest,
-            "ceil" => Self::Ceil,
-            "assabile_safe" => Self::AssabileSafe,
-            "bh_zubarah_floor" => Self::BhZubarahFloor,
-            "kg_dhuhr_nearest" => Self::KgDhuhrNearest,
-            _ => Self::Floor,
-        }
-    }
-
-    #[inline]
-    fn apply(self, v: f64, idx: usize) -> f64 {
-        match self {
-            Self::Nearest => round(v),
-            Self::Ceil => v.ceil(),
-            Self::AssabileSafe => if idx == 1 { v.floor() } else { v.ceil() },
-            Self::BhZubarahFloor => if idx == 4 { round(v) } else { v.floor() },
-            Self::KgDhuhrNearest => if idx == 2 { round(v) } else { v.floor() },
-            Self::Floor => v.floor(),
-        }
+/// An official rounding rule, as one mode per prayer.
+fn rounding_modes(mode: &str) -> [RoundingMode; 6] {
+    use RoundingMode::{Ceil, Floor, Nearest};
+    match mode {
+        "nearest" => [Nearest; 6],
+        "ceil" => [Ceil; 6],
+        "assabile_safe" => [Ceil, Floor, Ceil, Ceil, Ceil, Ceil],
+        "bh_zubarah_floor" => [Floor, Floor, Floor, Floor, Nearest, Floor],
+        "kg_dhuhr_nearest" => [Floor, Floor, Nearest, Floor, Floor, Floor],
+        _ => [Floor; 6],
     }
 }
 
@@ -776,6 +759,211 @@ fn find_exception<'a>(
     })
 }
 
+/// A country's rule (with a region's exception or zone, if any) and the user's settings, resolved.
+struct CalRule {
+    /// The parameters that have a name in [`Config`]; `isha_angle` is NaN when the rule gives none.
+    config: Config,
+    has_isha_angle: bool,
+    /// The interval applies although the region has its own isha angle.
+    interval_first: bool,
+    elev_mode: &'static str,
+    /// The user's own dip per square root of a metre, in place of the rule's elevation model.
+    own_coeff: Option<f64>,
+    /// The altitude the exception fixes.
+    fixed_elevation: Option<f64>,
+    ref_year: Option<i32>,
+    utc0: bool,
+    tripoli_seasonal: bool,
+    asr_signed: bool,
+    ramadan_extra: f64,
+}
+
+/// Elevation models in which height changes nothing.
+fn ignores_elevation(mode: &str) -> bool {
+    matches!(mode, "sea" | "bh_zubarah_twopoint" | "eg_esa_horizon")
+}
+
+impl CalRule {
+    fn new(country: &'static Value, exc: &Value, zone: Option<JakimZone>, north: bool, s: &Settings) -> Self {
+        let rule = &country["rule"];
+        let elev_mode = text(rule, "elevMode", "sea");
+        let local_ia = exc["localIshaAngle"].as_f64().or(zone.and_then(|z| z.isha_angle));
+        let ia = local_ia.or(rule["ishaSpec"]["angle"].as_f64());
+        let spec = &rule["ishaSpec"];
+        // A region's own isha angle replaces the country's interval.
+        let interval = if local_ia.is_some() { None } else { spec["minutes"].as_f64() };
+        let ramadan_interval = if local_ia.is_some() { None } else { spec["ramadanMinutes"].as_f64() };
+        let offsets = if north && rule["northOffsets"].is_object() { &rule["northOffsets"] } else { &rule["offsets"] };
+        let mut method_offsets = [0.0; 6];
+        for (i, p) in PRAYERS.iter().enumerate() {
+            method_offsets[i] = num(offsets, p, 0.) + num(&exc["localDeltaOffsets"], p, 0.);
+        }
+        let own_minutes = s.method_offsets != Some(false);
+        let mut config = Config {
+            fajr_angle: num(exc, "localFajrAngle", num(rule, "fajrAngle", 18.)),
+            isha_angle: ia.unwrap_or(f64::NAN),
+            isha_interval: interval,
+            ramadan_isha_interval: ramadan_interval,
+            maghrib_angle: None,
+            shadow: if text(rule, "madhab", "shafi") == "hanafi" { 2. } else { 1. },
+            sunrise_dip: 0.833,
+            sunset_dip: 0.833,
+            elevation: !ignores_elevation(elev_mode),
+            elevation_on_twilight: elev_mode.ends_with("_twilight"),
+            elevation_coeff: 0.0347,
+            high_latitude: if text(rule, "highLatRule", "") == "angle_based" {
+                HighLatitudeRule::AngleBased
+            } else {
+                HighLatitudeRule::None
+            },
+            rounding: rounding_modes(text(rule, "rounding", "floor")),
+            method_offsets,
+            ramadan_isha_shift: 0.0,
+            offsets: [0.0; 6],
+            moonsighting: false,
+            shafaq: Shafaq::General,
+        }
+        .apply(s);
+        let own_coeff = match (s.elevation, s.elevation_coeff) {
+            (Some(false), _) => None,
+            (_, Some(c)) => Some(c),
+            (Some(true), None) if ignores_elevation(elev_mode) => Some(config.elevation_coeff),
+            _ => None,
+        };
+        config.elevation |= own_coeff.is_some();
+        let ref_year = if exc.get("localEphemRefYear").is_some() {
+            exc["localEphemRefYear"].as_i64()
+        } else {
+            rule["ephemRefYear"].as_i64()
+        };
+        let utc0 = rule["ephemUtc0h"].as_bool().unwrap_or(false);
+        Self {
+            has_isha_angle: ia.is_some() || s.isha_angle.is_some(),
+            interval_first: s.isha_interval.is_some() || s.ramadan_isha_interval.is_some(),
+            elev_mode,
+            own_coeff,
+            fixed_elevation: exc["localElevationM"].as_f64().filter(|_| s.elevation != Some(true)),
+            ref_year: ref_year.map(|y| y as i32),
+            utc0,
+            tripoli_seasonal: own_minutes && !utc0 && exc["tripoliSeasonalIhtiyat"].as_bool().unwrap_or(false),
+            asr_signed: rule["asrSignedZenith"].as_bool().unwrap_or(false),
+            ramadan_extra: if own_minutes { num(rule, "ramadanMaghribExtraMin", 0.) } else { 0. },
+            config,
+        }
+    }
+
+    /// Degrees added below the horizon by the height, at sunrise and at sunset.
+    fn dips(&self, elevation_m: f64) -> (f64, f64) {
+        match self.own_coeff {
+            Some(c) => (c * elevation_m.sqrt(), c * elevation_m.sqrt()),
+            None => (dip(elevation_m, self.elev_mode, "sunrise"), dip(elevation_m, self.elev_mode, "maghrib")),
+        }
+    }
+
+    fn applied(&self, cc: &str, s: &Settings) -> Applied {
+        let mut a = Applied::from_config("calibrated", Some(cc), &self.config, s);
+        a.isha_angle = a.isha_angle.filter(|v| !v.is_nan());
+        a.ramadan_method_offset = self.ramadan_extra;
+        a
+    }
+}
+
+/// English names of the exceptions whose data entry has only an Arabic one.
+fn english_name(e: &Value) -> &'static str {
+    match e["cityId"].as_str().unwrap_or("") {
+        "AE_50141" => "Al Ain",
+        "AE_50512" => "Dibba Al-Fujairah",
+        "awqaf_50527" => "Yas Island",
+        "LB_TRIPOLI" => "Tripoli",
+        "LB_HERMEL" => "Hermel",
+        "LB_ZAHLE" => "Zahle",
+        "LB_CHMISTAR" => "Chmistar",
+        _ => "",
+    }
+}
+
+fn region(country: &'static Value, cc: &str, e: &Value, s: &Settings) -> Option<RegionRule> {
+    let null = Value::Null;
+    let (base, own) = (CalRule::new(country, &null, None, false, s), CalRule::new(country, e, None, false, s));
+    let mut changes = base.applied(cc, s).changes_to(&own.applied(cc, s));
+    if e["localAnchorCoords"].is_object() {
+        changes.insert("reference".into(), e["localAnchorCoords"].clone());
+    }
+    if base.ref_year != own.ref_year && !own.utc0 {
+        changes.insert("solar_year".into(), json!(own.ref_year));
+    }
+    if base.fixed_elevation != own.fixed_elevation {
+        changes.insert("elevation_m".into(), json!(own.fixed_elevation));
+    }
+    if own.tripoli_seasonal {
+        changes.insert("seasonal_minutes".into(), json!(["dhuhr", "asr"]));
+    }
+    let geo = text(e, "geoCity", "");
+    let name = match english_name(e) { "" => geo, n => n };
+    (!changes.is_empty()).then(|| RegionRule {
+        name: name.to_owned(),
+        name_ar: e["officialName"].as_str().map(str::to_owned),
+        method: None,
+        changes,
+    })
+}
+
+fn zone_exception(country: &'static Value, cc: &str, code: &str, z: JakimZone, s: &Settings) -> RegionRule {
+    let null = Value::Null;
+    let base = CalRule::new(country, &null, None, false, s).applied(cc, s);
+    let mut changes = base.changes_to(&CalRule::new(country, &null, Some(z), false, s).applied(cc, s));
+    changes.insert("reference".into(), json!({ "lat": z.lat, "lng": z.prayer_lng, "sunrise_lng": z.sunrise_lng }));
+    RegionRule { name: format!("JAKIM zone {code}"), name_ar: None, method: None, changes }
+}
+
+fn north_exception(country: &'static Value, cc: &str, s: &Settings) -> Option<RegionRule> {
+    let null = Value::Null;
+    let lat = country["rule"]["northLatMin"].as_f64()?;
+    let at = |north| CalRule::new(country, &null, None, north, s).applied(cc, s);
+    let changes = at(false).changes_to(&at(true));
+    (!changes.is_empty()).then(|| RegionRule { name: format!("North of {lat}°N"), name_ar: None, method: None, changes })
+}
+
+/// The rule of a whole country, with every region that differs.
+pub(crate) fn applied_country(cc: &str, s: &Settings) -> Applied {
+    let country = &rules()[cc];
+    let mut a = CalRule::new(country, &Value::Null, None, false, s).applied(cc, s);
+    a.exceptions.extend(north_exception(country, cc, s));
+    a.exceptions.extend(country["exceptions"].as_array().into_iter().flatten().filter_map(|e| region(country, cc, e, s)));
+    if cc == "MY" {
+        let codes = country["rule"]["jakimZones"]["zones"].as_array();
+        for (z, g) in codes.into_iter().flatten().zip(jakim_grid().map(|g| g.zones.as_slice()).unwrap_or_default()) {
+            a.exceptions.push(zone_exception(country, cc, text(z, "code", "?"), *g, s));
+        }
+    }
+    a
+}
+
+/// The rule at a place, its exception applied.
+pub(crate) fn applied_place(loc: &crate::types::Location, cc: &str, s: &Settings) -> Applied {
+    let country = &rules()[cc];
+    let null = Value::Null;
+    let exc = find_exception(country, loc, loc.latitude, loc.longitude).unwrap_or(&null);
+    let zone = zone_for_country(cc, loc.latitude, loc.longitude);
+    let north = is_north(country, loc.latitude);
+    let mut a = CalRule::new(country, exc, zone, north, s).applied(cc, s);
+    if north {
+        a.exceptions.extend(north_exception(country, cc, s));
+    }
+    if !exc.is_null() {
+        a.exceptions.extend(region(country, cc, exc, s));
+    }
+    if let (Some(z), Some(i)) = (zone, jakim_zone_index(loc.latitude, loc.longitude)) {
+        let code = text(&country["rule"]["jakimZones"]["zones"][i], "code", "?");
+        a.exceptions.push(zone_exception(country, cc, code, z, s));
+    }
+    a
+}
+
+fn is_north(country: &Value, lat: f64) -> bool {
+    country["rule"]["northLatMin"].as_f64().is_some_and(|n| lat >= n)
+}
+
 /// Pre-resolved calibrated rule set for a single observer location.
 /// Eliminates all per-day JSON allocation, exception scanning, and timezone string parsing.
 #[derive(Debug, Clone)]
@@ -793,23 +981,28 @@ pub(crate) struct PreparedCalibrated {
     f_alt: f64,
     s_alt: f64,
     m_alt: f64,
+    /// Maghrib's own angle, when it is not sunset.
+    maghrib_alt: Option<f64>,
     i_alt: Option<f64>,
     fa: f64,
     ia: Option<f64>,
     factor: f64,
     interval_normal: Option<f64>,
     interval_ramadan: Option<f64>,
-    has_local_isha_angle: bool,
+    interval_first: bool,
     ref_year: Option<i32>,
     utc0: bool,
     tripoli_seasonal: bool,
-    high_lat_angle_based: bool,
+    high_latitude: HighLatitudeRule,
     asr_bennett: bool,
     asr_zawal: bool,
     asr_signed: bool,
-    rounding_mode: CalibratedRounding,
+    rounding: [RoundingMode; 6],
+    /// The user's own rounding: applied once, after every minute is added.
+    own_rounding: [bool; 6],
     base_offsets: [f64; 6],
     ramadan_maghrib_extra: f64,
+    ramadan_isha_shift: f64,
     extra_offsets: [f64; 6],
 }
 
@@ -817,7 +1010,7 @@ impl PreparedCalibrated {
     pub(crate) fn new(
         loc: &crate::types::Location,
         cc: &str,
-        config: &crate::types::Rules,
+        settings: &Settings,
     ) -> Result<Self, crate::error::PrayerError> {
         let country = &rules()[cc];
         if country.is_null() {
@@ -848,10 +1041,11 @@ impl PreparedCalibrated {
 
         let null = Value::Null;
         let exc = find_exception(country, loc, lat, lng).unwrap_or(&null);
-        let rule = &country["rule"];
-        let mode = text(rule, "elevMode", "sea");
-        let bh = mode == "bh_zubarah_twopoint";
         let jz = zone_for_country(cc, lat, lng);
+        let rule = CalRule::new(country, exc, jz, is_north(country, lat), settings);
+        let c = &rule.config;
+        let mode = rule.elev_mode;
+        let bh = mode == "bh_zubarah_twopoint";
         let obs = if bh {
             (26.22, 50.44)
         } else if exc["localAnchorCoords"].is_object() {
@@ -866,59 +1060,19 @@ impl PreparedCalibrated {
         };
         let east = if bh { (26.27, 50.68) } else { obs };
         let sun = jz.map_or(east, |z| (z.lat.unwrap_or(lat), z.sunrise_lng));
-        let input_elev = if config.horizon.use_elevation {
-            if cc == "MA" {
-                ma_elevation(loc.latitude, loc.longitude).unwrap_or(loc.elevation_m)
-            } else {
-                loc.elevation_m
-            }
-        } else {
+        let elev = if settings.elevation == Some(false) {
             0.0
-        };
-        let elev = num(exc, "localElevationM", input_elev).max(0.);
-        let ds = dip(elev, mode, "sunrise");
-        let dm = dip(elev, mode, "maghrib");
-        let tw = mode.ends_with("_twilight");
-        let fa = num(exc, "localFajrAngle", num(rule, "fajrAngle", 18.));
-        let local_ia = exc["localIshaAngle"].as_f64().or(jz.and_then(|z| z.isha_angle));
-        let ia = local_ia.or(rule["ishaSpec"]["angle"].as_f64());
-        let f_alt = -fa - if tw { ds } else { 0. };
-        let s_alt = -0.833 - ds;
-        let m_alt = -0.833 - dm;
-        let i_alt = ia.map(|a| -a - if tw { ds } else { 0. });
-        let factor = if text(rule, "madhab", "shafi") == "hanafi" {
-            2.
+        } else if let Some(e) = rule.fixed_elevation {
+            e
+        } else if cc == "MA" {
+            ma_elevation(lat, lng).unwrap_or(loc.elevation_m)
         } else {
-            1.
-        };
-        let interval_normal = rule["ishaSpec"]["minutes"].as_f64();
-        let interval_ramadan = rule["ishaSpec"]["ramadanMinutes"]
-            .as_f64()
-            .or(interval_normal);
-        let ref_year = if exc.get("localEphemRefYear").is_some() {
-            exc["localEphemRefYear"].as_i64().map(|y| y as i32)
-        } else {
-            rule["ephemRefYear"].as_i64().map(|y| y as i32)
-        };
-        let utc0 = rule["ephemUtc0h"].as_bool().unwrap_or(false);
-        let tripoli_seasonal =
-            !utc0 && exc["tripoliSeasonalIhtiyat"].as_bool().unwrap_or(false);
-        let high_lat_angle_based = text(rule, "highLatRule", "") == "angle_based";
-        let rounding_mode = CalibratedRounding::from_str(text(rule, "rounding", "floor"));
-        let offsets_obj = if rule["northLatMin"].as_f64().is_some_and(|n| lat >= n)
-            && rule["northOffsets"].is_object()
-        {
-            &rule["northOffsets"]
-        } else {
-            &rule["offsets"]
-        };
-        let mut base_offsets = [0.0_f64; 6];
-        for (idx, p) in PRAYERS.iter().enumerate() {
-            base_offsets[idx] =
-                num(offsets_obj, p, 0.) + num(&exc["localDeltaOffsets"], p, 0.);
+            loc.elevation_m
         }
-        let ramadan_maghrib_extra = num(rule, "ramadanMaghribExtraMin", 0.);
-        let extra = config.precaution.add(config.offsets);
+        .max(0.);
+        let (ds, dm) = rule.dips(elev);
+        let twilight_dip = if c.elevation_on_twilight { ds } else { 0. };
+        let interval_normal = c.isha_interval;
 
         Ok(Self {
             cc: cc.to_owned(),
@@ -931,34 +1085,30 @@ impl PreparedCalibrated {
             east,
             sun,
             same_obs_east: obs == east,
-            f_alt,
-            s_alt,
-            m_alt,
-            i_alt,
-            fa,
-            ia,
-            factor,
+            f_alt: -c.fajr_angle - twilight_dip,
+            s_alt: -c.sunrise_dip - ds,
+            m_alt: -c.sunset_dip - dm,
+            maghrib_alt: c.maghrib_angle.map(|a| -a),
+            i_alt: rule.has_isha_angle.then_some(-c.isha_angle - twilight_dip),
+            fa: c.fajr_angle,
+            ia: rule.has_isha_angle.then_some(c.isha_angle),
+            factor: c.shadow,
             interval_normal,
-            interval_ramadan,
-            has_local_isha_angle: local_ia.is_some(),
-            ref_year,
-            utc0,
-            tripoli_seasonal,
-            high_lat_angle_based,
+            interval_ramadan: c.ramadan_isha_interval.or(interval_normal),
+            interval_first: rule.interval_first,
+            ref_year: rule.ref_year,
+            utc0: rule.utc0,
+            tripoli_seasonal: rule.tripoli_seasonal,
+            high_latitude: c.high_latitude,
             asr_bennett: mode == "jo_iac_horizon",
             asr_zawal: mode == "eg_esa_horizon",
-            asr_signed: rule["asrSignedZenith"].as_bool().unwrap_or(false),
-            rounding_mode,
-            base_offsets,
-            ramadan_maghrib_extra,
-            extra_offsets: [
-                extra.fajr,
-                extra.sunrise,
-                extra.dhuhr,
-                extra.asr,
-                extra.maghrib,
-                extra.isha,
-            ],
+            asr_signed: rule.asr_signed,
+            rounding: c.rounding,
+            own_rounding: settings.rounding.values().map(|r| r.is_some()),
+            base_offsets: c.method_offsets,
+            ramadan_maghrib_extra: rule.ramadan_extra,
+            ramadan_isha_shift: c.ramadan_isha_shift,
+            extra_offsets: c.offsets,
         })
     }
 
@@ -998,9 +1148,11 @@ impl PreparedCalibrated {
         } else {
             self.interval_normal
         };
-        let fixed_interval = interval.is_some() && !self.has_local_isha_angle;
+        let fixed_interval = interval.is_some();
 
         let mut raw: [Option<f64>; 6];
+        // The night is counted from sunset, also when maghrib has its own angle.
+        let sunset_raw: Option<f64>;
         if self.utc0 || self.ref_year.unwrap_or(0) != 0 {
             let ed = if self.utc0 {
                 date
@@ -1034,6 +1186,7 @@ impl PreparedCalibrated {
             let lr = self.obs.0 * RAD;
             let sin_lr_dr = lr.sin() * dr.sin();
             let cos_lr_dr = lr.cos() * dr.cos();
+            let sunset;
             let angle = |alt: f64| {
                 let v = ((alt * RAD).sin() - sin_lr_dr) / cos_lr_dr;
                 if (-1.0..=1.0).contains(&v) {
@@ -1043,7 +1196,8 @@ impl PreparedCalibrated {
                 }
             };
             let ah = angle((1. / (self.factor + (lr - dr).abs().tan())).atan() / RAD);
-            let mh = angle(self.m_alt);
+            sunset = angle(self.m_alt).map(|h| nm + h);
+            let mh = angle(self.maghrib_alt.unwrap_or(self.m_alt));
             let mut dh = 0.;
             let mut ash = 0.;
             if self.tripoli_seasonal {
@@ -1061,7 +1215,7 @@ impl PreparedCalibrated {
                 dh = harmonic([3.088, 2.385, 0.152, 0.234, -0.179, -0.450, 0.089]);
                 ash = harmonic([3.538, 0.486, 0.374, 1.409, -0.773, 1.114, 0.146]);
             }
-            let ish = if self.utc0 && fixed_interval {
+            let ish = if (self.utc0 || self.interval_first) && fixed_interval {
                 mh.map(|m| nm + m + interval.unwrap())
             } else {
                 self.i_alt.and_then(angle).map(|h| nm + h)
@@ -1074,6 +1228,18 @@ impl PreparedCalibrated {
                 mh.map(|h| nm + h),
                 ish,
             ];
+            if self.high_latitude == HighLatitudeRule::NearestLatitude {
+                let lat = 48.5_f64.copysign(self.obs.0) * RAD;
+                let at = |alt: f64| {
+                    let v = ((alt * RAD).sin() - lat.sin() * dr.sin()) / (lat.cos() * dr.cos());
+                    (-1.0..=1.0).contains(&v).then(|| v.acos() / RAD * 4.)
+                };
+                raw[0] = raw[0].or_else(|| at(self.f_alt).map(|h| nm - h));
+                if !fixed_interval {
+                    raw[5] = raw[5].or_else(|| self.i_alt.and_then(at).map(|h| nm + h));
+                }
+            }
+            sunset_raw = sunset;
         } else {
             let noon_for = |(y, x)| {
                 let mut n = mid + 43200000.;
@@ -1107,7 +1273,11 @@ impl PreparedCalibrated {
                 self.asr_zawal,
                 self.asr_signed,
             );
-            let m = crossing(noon, ma, self.obs.0, self.obs.1, self.m_alt);
+            let set = crossing(noon, ma, self.obs.0, self.obs.1, self.m_alt);
+            let m = match self.maghrib_alt {
+                None => set,
+                Some(alt) => crossing(noon, ma, self.obs.0, self.obs.1, alt),
+            };
             let i = if fixed_interval {
                 m.map(|m| m + interval.unwrap() * MIN)
             } else {
@@ -1115,20 +1285,34 @@ impl PreparedCalibrated {
                     .and_then(|alt| crossing(noon, ma, self.obs.0, self.obs.1, alt))
             };
             raw = [f, s, Some(noon), Some(a), m, i].map(|v| v.map(|t| (t - mid) / MIN));
+            sunset_raw = set.map(|t| (t - mid) / MIN);
+            if self.high_latitude == HighLatitudeRule::NearestLatitude {
+                let lat = 48.5_f64.copysign(self.obs.0);
+                if raw[0].is_none() {
+                    raw[0] = crossing(mb, noon_e, lat, self.east.1, self.f_alt).map(|t| (t - mid) / MIN);
+                }
+                if raw[5].is_none() && !fixed_interval {
+                    raw[5] = self.i_alt.and_then(|alt| crossing(noon, ma, lat, self.obs.1, alt)).map(|t| (t - mid) / MIN);
+                }
+            }
         }
 
-        if self.high_lat_angle_based {
-            if let (Some(s), Some(m)) = (raw[1], raw[4]) {
-                let night = 1440. - (m - s);
-                let fp = self.fa / 60. * night;
-                if raw[0].map_or(true, |f| s - f > fp) {
-                    raw[0] = Some(s - fp);
-                }
-                if let Some(ia) = self.ia {
-                    let ip = ia / 60. * night;
-                    if raw[5].map_or(true, |i| i - m > ip) {
-                        raw[5] = Some(m + ip);
-                    }
+        let portion = |angle: f64| match self.high_latitude {
+            HighLatitudeRule::AngleBased => Some(angle / 60.),
+            HighLatitudeRule::MiddleOfTheNight => Some(0.5),
+            HighLatitudeRule::OneSeventhOfTheNight => Some(1. / 7.),
+            HighLatitudeRule::None | HighLatitudeRule::NearestLatitude => None,
+        };
+        if let (Some(part), Some(s), Some(m)) = (portion(self.fa), raw[1], sunset_raw) {
+            let night = 1440. - (m - s);
+            let fp = part * night;
+            if raw[0].map_or(true, |f| s - f > fp) {
+                raw[0] = Some(s - fp);
+            }
+            if let (Some(part), false) = (self.ia.and_then(portion), fixed_interval) {
+                let ip = part * night;
+                if raw[5].map_or(true, |i| i - m > ip) {
+                    raw[5] = Some(m + ip);
                 }
             }
         }
@@ -1142,10 +1326,15 @@ impl PreparedCalibrated {
             } else {
                 0.
             };
-            let off = self.base_offsets[idx] + ram_extra;
-            let m = self.rounding_mode.apply(v + off, idx);
-            let ts_f = mid + m * MIN;
+            let shift = if ramadan && idx == 5 { self.ramadan_isha_shift } else { 0. };
+            let off = self.base_offsets[idx] + ram_extra + shift;
             let extra_min = self.extra_offsets[idx];
+            if self.own_rounding[idx] {
+                let m = crate::astronomy::apply_rounding(v + off + extra_min, self.rounding[idx]);
+                return crate::types::PrayerInstant::at(m, (mid + m * MIN).round() as i64);
+            }
+            let m = crate::astronomy::apply_rounding(v + off, self.rounding[idx]);
+            let ts_f = mid + m * MIN;
             if extra_min == 0.0 {
                 let shown = round(m).rem_euclid(1440.) as i32;
                 let mut i = crate::types::PrayerInstant::at(m, ts_f.round() as i64);
@@ -1154,7 +1343,7 @@ impl PreparedCalibrated {
             } else {
                 let adj_m = crate::astronomy::apply_rounding(
                     m + extra_min,
-                    crate::types::RoundingMode::Nearest,
+                    RoundingMode::Nearest,
                 );
                 let delta_ms = (adj_m - m) * MIN;
                 crate::types::PrayerInstant::at(adj_m, (ts_f + delta_ms).round() as i64)
@@ -1168,14 +1357,12 @@ impl PreparedCalibrated {
                 country_code: self.cc.clone(),
             },
             is_ramadan: ramadan,
-            imsak: None,
             fajr: make(0),
             sunrise: make(1),
             dhuhr: make(2),
             asr: make(3),
             maghrib: make(4),
             isha: make(5),
-            sunnah: None,
         })
     }
 }
@@ -1207,7 +1394,7 @@ mod jakim_zone_tests {
             "timeZone":"Asia/Kuala_Lumpur","dateStr":"2026-03-01"});
         let j = calculate_calibrated_day(&input).unwrap();
         let loc = crate::types::Location::new(3.8077, 103.326, "Asia/Kuala_Lumpur").with_elevation(8.0);
-        let p = PreparedCalibrated::new(&loc, "MY", &crate::types::Rules::calibrated()).unwrap();
+        let p = PreparedCalibrated::new(&loc, "MY", &Settings::default()).unwrap();
         let d = p.day(NaiveDate::from_ymd_opt(2026, 3, 1).unwrap()).unwrap();
         for (k, v) in [("fajr", &d.fajr), ("sunrise", &d.sunrise), ("dhuhr", &d.dhuhr),
                        ("asr", &d.asr), ("maghrib", &d.maghrib), ("isha", &d.isha)] {

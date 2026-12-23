@@ -1,45 +1,40 @@
-// The README's Dart examples, verbatim (only the library path comes from the command line).
+// The README's Dart example, verbatim between the marks (`bindings/python/tests/test_readme.py` compares them).
 // Run: dart run test/readme_test.dart <path to mihrab_prayer.dll/.so/.dylib>
-import 'dart:io';
-import 'package:mihrab_prayer/mihrab_prayer.dart';
-
-void check(bool ok, String what) {
-  if (!ok) {
-    stderr.writeln('FAIL: $what');
-    exit(1);
-  }
-  print('ok: $what');
-}
+import 'package:mihrab_prayer/mihrab_prayer.dart' hide MihrabPrayer;
+import 'package:mihrab_prayer/mihrab_prayer.dart' as lib show MihrabPrayer;
 
 void main(List<String> args) {
-  final engine = MihrabPrayer.open(args[0]);
+  final MihrabPrayer = (open: (String _) => lib.MihrabPrayer.open(args[0])); // ignore: non_constant_identifier_names
+  // README-BEGIN
+  final mihrab = MihrabPrayer.open('libmihrab_prayer.so');   // .dll on Windows, .dylib on macOS
+  const makkah = Location(21.4225, 39.8262, 'Asia/Riyadh', countryCode: 'SA');
+  const paris = Location(48.8566, 2.3522, 'Europe/Paris', countryCode: 'FR');
 
-  final makkah = {
-      'latitude': 21.4225,
-      'longitude': 39.8262,
-      'time_zone': 'Asia/Riyadh',
-      'country_code': 'SA',
-      'city_name': 'Makkah',
-      'elevation_m': 277.0,
-  };
-  final day = engine.day(location: makkah, date: '2026-12-15');
+  final engine = mihrab.engine();   // calibrated countries by their official rule, Muslim World League elsewhere
+  final calc = engine.prepare(makkah);
+  final day = calc.day('2026-12-15');
+  print('${day.fajr} ${day.maghrib} ${day.imsak(10)}');
+  final months = byMonth(calc.year(2026));
 
-  print(day['fajr']['time24']);
-  print(day['maghrib']['time24']);
-  print('Engine: ${engine.engineVersion()} | Rules: ${engine.rulesVersion()}');
+  final night = calc.nightAt(DateTime.now());   // the night in progress, or the coming one
+  print('${night.middle} ${night.lastThird}');
 
-  // --- Rules section ---
-  final berlin = {'latitude': 52.52, 'longitude': 13.405, 'time_zone': 'Europe/Berlin', 'country_code': 'DE'};
-  final isna = {'preset': 'isna', 'asr_madhhab': 'hanafi', 'offsets': {'fajr': 2}};
-  
-  final berlinDay = engine.day(location: berlin, date: '2026-12-15', rules: isna);
-  final both = engine.batchDay(
-    locations: [makkah, {...berlin, 'rules': isna}],
-    date: '2026-12-15',
+  // What you set is applied everywhere, official rules included; the rest comes from the method
+  const rules = Rules(
+    use: [Method.calibrated, Method.localAuthority, Method.mwl],
+    asr: Madhhab.hanafi,
+    offsets: PerPrayer(fajr: 2),
+    countries: [CountryRules(['FR'], use: [Method.france])],
   );
-  print(both[1]['day']['fajr']['time24']);
-  check(berlinDay['fajr']['minutes'] == both[1]['day']['fajr']['minutes'] && both[0]['ok'] == true, 'README rules example');
-  final plain = engine.day(location: berlin, date: '2026-12-15');
-  check(berlinDay['asr']['minutes'] > plain['asr']['minutes'], 'README rules change the result');
-  check(day['source']['Calibrated']['country_code'] == 'SA', 'README quick start');
+  final custom = mihrab.engine(rules);
+  final one = engine.prepare(paris, rules.change(asr: Madhhab.shafii));   // rules for one place
+
+  // Many places on all cores; a place may have its own rules
+  final days = custom.batchDay([const Place(makkah), const Place(paris, Rules())], '2026-12-15');
+
+  // The rule in effect in a country, and the regions where it differs
+  print(mihrab.resolveCountry(rules, 'YE').exceptions.map((region) => region.name));
+  // README-END
+  if (months.length != 12 || one.applied.method != 'france' || days.first.source != 'calibrated' || days.length != 2 || day.source != 'calibrated') throw StateError('README example');
+  print('ok: README example');
 }

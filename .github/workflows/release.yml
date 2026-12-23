@@ -227,7 +227,6 @@ jobs:
         run: |
           cargo build --release
           cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.so --language kotlin --out-dir dist/kotlin
-          cp kotlin/MihrabAdhan.kt dist/kotlin/
           cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o dist/jniLibs build --release
           cp ../../LICENSE ../../LICENSE_AR.md ../../NOTICE ../../TRADEMARKS.md dist/
           cd dist && zip -r ../../mihrab-prayer-android-kotlin.zip kotlin jniLibs LICENSE LICENSE_AR.md NOTICE TRADEMARKS.md
@@ -252,7 +251,6 @@ jobs:
         run: |
           cargo build --release
           cargo run --release --bin uniffi-bindgen -- generate --library target/release/libmihrab_prayer_mobile.so --language swift --out-dir dist/swift
-          cp swift/MihrabAdhan.swift dist/swift/
           # Static libraries need no Apple linker; the engine crate must not ask for its own dynamic library here.
           sed -i 's/^crate-type = .*/crate-type = ["rlib"]/' ../../Cargo.toml
           for t in aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin; do
@@ -268,7 +266,7 @@ jobs:
         working-directory: bindings/mobile
         run: |
           swiftc -O -module-name MihrabCheck -I dist/MihrabPrayerFFI.xcframework/macos-arm64/Headers \
-            dist/swift/mihrab_prayer_mobile.swift dist/swift/MihrabAdhan.swift tests/main.swift \
+            dist/swift/mihrab_prayer_mobile.swift tests/main.swift \
             -L target/release -lmihrab_prayer_mobile -o swift_check
           LD_LIBRARY_PATH=target/release ./swift_check
       - name: Compare the layout with the package Xcode built for 1.2.2
