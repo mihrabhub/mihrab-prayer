@@ -57,7 +57,6 @@ jobs:
   publish-npm-wasm:
     name: Build & Publish JS/TS WASM (npm)
     needs: [publish-pypi, build-pypi-macos, build-ffi-release, build-ffi-macos, build-android-kotlin, build-apple-swift]
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,7 +80,12 @@ jobs:
           npm pkg set name=mihrab-prayer license="MPL-2.0" "files[]=NOTICE" "files[]=TRADEMARKS.md" --prefix pkg
           cd pkg && npm pack --pack-destination ..
       - run: python3 scripts/license.py verify bindings/wasm/mihrab-prayer-*.tgz
-      - working-directory: bindings/wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: bindings/wasm/mihrab-prayer-*.tgz
+      - if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: bindings/wasm
         run: |
           V=$(node -p "require('./package.json').version")
           if npm view "mihrab-prayer@$V" version >/dev/null 2>&1; then echo "mihrab-prayer $V is already on npm; skipping."; exit 0; fi
