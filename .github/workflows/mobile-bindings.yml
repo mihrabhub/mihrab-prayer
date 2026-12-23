@@ -55,4 +55,4 @@ jobs:
           echo "67bf3eaea4f0718cb376a181a629e5f88fa1c9dd  jna.jar" | sha1sum -c -
           unzip -l jna.jar | grep -q com/sun/jna/Pointer.class
           kotlinc/bin/kotlinc -cp jna.jar -d check.jar gen/uniffi/mihrab_prayer_mobile/mihrab_prayer_mobile.kt tests/KotlinCheck.kt
-          java -Djna.library.path=target/release -cp "jna.jar:check.jar:kotlinc/lib/kotlin-stdlib.jar" KotlinCheckKt kotlin-dump.txt
+          java -Djna.library.path=target/release -cp "jna.jar:check.jar:kotlinc/lib/kotlin-stdlib.jar" KotlinCheckKt
