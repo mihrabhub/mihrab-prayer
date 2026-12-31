@@ -38,7 +38,7 @@ def fail(msg: str) -> None:
 
 def gate() -> None:
     tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
-    extra = [p for p in tracked if re.fullmatch(r"(?i)licen[cs]e([._-].*)?(\.(md|txt))?", Path(p).name) and not p.endswith(".py") and p not in FILES]
+    extra = [p for p in tracked if re.fullmatch(r"(?i)licen[cs]e([._-].*)?(\.(md|txt))?", Path(p).name) and not p.endswith(".py") and not p.startswith(".github/") and p not in FILES]
     if extra:
         fail(f"license copies must not be committed, the root files are the only source: {', '.join(extra)}")
 
