@@ -5,7 +5,7 @@
 # Types and documentation of the native module, for editors and type checkers. The same texts are the `///`
 # comments in src/lib.rs (what `help()` shows); tests/test_stubs.py fails when the two differ.
 
-from datetime import datetime as _datetime
+from datetime import datetime as _datetime, timedelta as _timedelta
 from os import PathLike
 from datetime import datetime as _datetime
 from os import PathLike
@@ -401,7 +401,16 @@ class RegionRule:
 
 @final
 class PrayerInstant:
-    """One prayer's time. `str(day.fajr)` is `day.fajr.time24`."""
+    """One prayer's time. `str(day.fajr)` is `day.fajr.time24`. `a - b` is a `timedelta`; `a < b` and `a == b` compare the
+    moments. Without a time (`"--:--"`), `-` and `<` raise `ValueError`."""
+
+    def __sub__(self, other: PrayerInstant) -> _timedelta: ...
+    def __lt__(self, other: PrayerInstant) -> bool: ...
+    def __le__(self, other: PrayerInstant) -> bool: ...
+    def __gt__(self, other: PrayerInstant) -> bool: ...
+    def __ge__(self, other: PrayerInstant) -> bool: ...
+    def __eq__(self, other: object) -> bool: ...
+    def __hash__(self) -> int: ...
 
     @property
     def time_hms(self) -> str:

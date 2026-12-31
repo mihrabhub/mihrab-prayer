@@ -35,6 +35,7 @@ day = engine.day(istanbul, 2026, 12, 15)
 print(day.fajr.time24, day.maghrib.time24)
 fajr, sunrise, dhuhr, asr, maghrib, isha = day.time24
 print(day.isha.datetime)           # a datetime with its time zone
+print(day.isha - day.maghrib)      # a timedelta; day.fajr < day.isha and == compare the moments
 print(day.imsak(10).time24)        # 10 minutes before fajr
 ```
 

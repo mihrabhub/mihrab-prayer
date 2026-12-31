@@ -708,6 +708,43 @@ pub fn imsak(#[wasm_bindgen(unchecked_param_type = "PrayerDay")] day: JsValue, m
     to_js(&day.imsak(minutes).map_err(err)?)
 }
 
+fn instant_ms(v: &JsValue) -> Result<Option<f64>, JsValue> {
+    let ms = if v.is_object() { js_sys::Reflect::get(v, &"timestamp_ms".into())? } else { JsValue::UNDEFINED };
+    if ms.is_null() { Ok(None) } else { ms.as_f64().map(Some).ok_or_else(|| error("a time of a day is expected, like day.fajr")) }
+}
+
+fn two_moments(a: &JsValue, b: &JsValue) -> Result<(f64, f64), JsValue> {
+    instant_ms(a)?.zip(instant_ms(b)?).ok_or_else(|| error("PrayerInstant has no time (\"--:--\")"))
+}
+
+/// `later - earlier` in milliseconds, like two `Date`s. Throws when one of them has no time.
+#[wasm_bindgen(js_name = differenceMs)]
+pub fn difference_ms(
+    #[wasm_bindgen(unchecked_param_type = "PrayerInstant")] later: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "PrayerInstant")] earlier: JsValue,
+) -> Result<f64, JsValue> {
+    two_moments(&later, &earlier).map(|(a, b)| a - b)
+}
+
+/// Negative when `a` is before `b`, positive when it is after, 0 for the same moment: `times.sort(compareTimes)`.
+/// Throws when one of them has no time.
+#[wasm_bindgen(js_name = compareTimes)]
+pub fn compare_times(
+    #[wasm_bindgen(unchecked_param_type = "PrayerInstant")] a: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "PrayerInstant")] b: JsValue,
+) -> Result<f64, JsValue> {
+    two_moments(&a, &b).map(|(a, b)| if a == b { 0. } else { (a - b).signum() })
+}
+
+/// Whether both are the same moment, or both have no time.
+#[wasm_bindgen(js_name = isSameTime)]
+pub fn is_same_time(
+    #[wasm_bindgen(unchecked_param_type = "PrayerInstant")] a: JsValue,
+    #[wasm_bindgen(unchecked_param_type = "PrayerInstant")] b: JsValue,
+) -> Result<bool, JsValue> {
+    Ok(instant_ms(&a)? == instant_ms(&b)?)
+}
+
 /// Splits days into months: an array with one array of days per month, in order. The days are the same objects.
 #[wasm_bindgen(js_name = byMonth, unchecked_return_type = "PrayerDay[][]")]
 pub fn by_month(#[wasm_bindgen(unchecked_param_type = "readonly PrayerDay[]")] days: JsValue) -> Js {

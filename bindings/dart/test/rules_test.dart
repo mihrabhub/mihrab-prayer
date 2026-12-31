@@ -96,6 +96,19 @@ void main(List<String> args) {
       join(plain.batchYear(places, 2026)[0]) == join(plain.year(kazan, 2026)) &&
       join(plain.batchRange(places, '2026-03-01', '2026-03-09')[1]) == join(own.range('2026-03-01', '2026-03-09')), 'other batches');
 
+  // differences and comparisons
+  final (d1, d2) = (plain.day(berlin, '2026-03-01'), plain.day(berlin, '2026-03-01'));
+  check((d1.isha - d1.maghrib).inMilliseconds == d1.isha.timestampMs! - d1.maghrib.timestampMs!, 'difference');
+  check(d1.fajr < d1.isha && d1.isha > d1.fajr && d1.fajr <= d2.fajr && d1.fajr >= d2.fajr, 'comparisons');
+  check(d1.fajr == d2.fajr && d1.fajr.hashCode == d2.fajr.hashCode && d1.fajr != d1.isha, 'same moment');
+  final none = plain.day(const Location(78.22, 15.65, 'Arctic/Longyearbyen'), '2026-12-22').sunrise;
+  try {
+    none - d1.fajr;
+    check(false, 'no time');
+  } on StateError catch (e) {
+    check(e.message.contains('no time') && none.timestampMs == null, 'no time');
+  }
+
   // errors
   check(fails(() => mp.engine(const Rules(use: ['nope'])), 'unknown method'), 'unknown method');
   check(fails(() => mp.engine(const Rules(use: [])), 'empty') && fails(() => mp.engine(const Rules(use: [Method.mwl, Method.isna])), 'never'), 'order of use');

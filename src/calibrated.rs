@@ -248,7 +248,7 @@ fn asr(
     lat: f64,
     lng: f64,
     factor: f64,
-    bennett: bool,
+    refraction_scale: f64,
     zawal: bool,
     signed: bool,
 ) -> f64 {
@@ -259,8 +259,9 @@ fn asr(
         let z = lat - if zawal { noon_dec } else { dec };
         let z = if signed { z } else { z.abs() };
         let mut target = (1. / (factor + (z * RAD).tan())).atan() / RAD;
-        if bennett && target > 5. {
-            target -= (1.02 / ((target + 10.3 / (target + 5.11)) * RAD).tan()) / 60.;
+        if refraction_scale > 0. && target > 5. {
+            target -=
+                refraction_scale * (1.02 / ((target + 10.3 / (target + 5.11)) * RAD).tan()) / 60.;
         }
         alt - target
     };
@@ -607,8 +608,14 @@ pub fn calculate_calibrated_day(input: &Value) -> Result<Value, String> {
             obs.0,
             obs.1,
             factor,
-            mode == "jo_iac_horizon",
-            mode == "eg_esa_horizon",
+            if mode == "jo_iac_horizon" {
+                1.0
+            } else if mode == "ma_habous" {
+                (-elev / 8434.0).exp()
+            } else {
+                0.0
+            },
+            mode == "eg_esa_horizon" || mode == "ma_habous",
             rule["asrSignedZenith"].as_bool().unwrap_or(false),
         );
         let m = crossing(noon, ma, obs.0, obs.1, m_alt);
@@ -994,7 +1001,7 @@ pub(crate) struct PreparedCalibrated {
     utc0: bool,
     tripoli_seasonal: bool,
     high_latitude: HighLatitudeRule,
-    asr_bennett: bool,
+    asr_refraction_scale: f64,
     asr_zawal: bool,
     asr_signed: bool,
     rounding: [RoundingMode; 6],
@@ -1100,8 +1107,14 @@ impl PreparedCalibrated {
             utc0: rule.utc0,
             tripoli_seasonal: rule.tripoli_seasonal,
             high_latitude: c.high_latitude,
-            asr_bennett: mode == "jo_iac_horizon",
-            asr_zawal: mode == "eg_esa_horizon",
+            asr_refraction_scale: if mode == "jo_iac_horizon" {
+                1.0
+            } else if mode == "ma_habous" {
+                (-elev / 8434.0).exp()
+            } else {
+                0.0
+            },
+            asr_zawal: mode == "eg_esa_horizon" || mode == "ma_habous",
             asr_signed: rule.asr_signed,
             rounding: c.rounding,
             own_rounding: settings.rounding.values().map(|r| r.is_some()),
@@ -1269,7 +1282,7 @@ impl PreparedCalibrated {
                 self.obs.0,
                 self.obs.1,
                 self.factor,
-                self.asr_bennett,
+                self.asr_refraction_scale,
                 self.asr_zawal,
                 self.asr_signed,
             );

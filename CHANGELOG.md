@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.1
+
+- **Morocco (`MA`) Asr physical refraction:** Uses solar noon declination (`asr_zawal`) with barometric-pressure-scaled atmospheric refraction (`exp(-h / 8434.0)`) on the SRTM terrain elevation, removing the flat `+0.25` minute Asr offset. On the 46-city / 4,186-day frozen holdout dataset, Asr exact minute match rises from `88.17%` to `95.15%` (`MAE` `0.118 -> 0.048 min`, bias `-0.0012 min`, seasonal drift reduced by `94%`). All other prayers and countries are unchanged.
+- **Prayer times subtract and compare.** `day.isha - day.maghrib`, `<` and `==` work on the moments themselves: Python gives a
+  `timedelta`, Dart and Kotlin a `Duration`, Swift seconds, and Rust an `Option<Duration>` (`&a - &b`). In Python and Dart
+  `==` used to compare the objects.
+- **JavaScript** has no operators for objects, so it gets `differenceMs(a, b)`, `compareTimes(a, b)` (also for `sort`) and
+  `isSameTime(a, b)`.
+
 ## 3.0.0
 
 Without settings, no time changes from 2.0.1. The API changes; see [docs/MIGRATION-3.0.md](https://github.com/mihrabhub/mihrab-prayer/blob/main/docs/MIGRATION-3.0.md).

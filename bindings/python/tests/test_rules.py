@@ -222,3 +222,26 @@ def test_place_with_its_own_rules():
         assert own.to_dict() == want and default.to_dict() == e.day(PARIS, 2026, 3, 1).to_dict()
     with pytest.raises(ValueError, match=r"\(Location, Rules\)"):
         e.batch_day([(PARIS, "isna")], 2026, 3, 1)
+
+
+def test_instants_subtract_and_compare():
+    e = mp.PrayerEngine()
+    day, again, other = e.day(PARIS, 2026, 3, 1), e.day(PARIS, 2026, 3, 1), e.day(PARIS, 2026, 3, 2)
+    assert day.isha - day.maghrib == day.isha.datetime - day.maghrib.datetime
+    assert (day.maghrib - day.isha).total_seconds() < 0
+    assert day.fajr < day.isha and day.isha > day.fajr and day.fajr <= again.fajr and day.fajr >= again.fajr
+    assert day.fajr == again.fajr and hash(day.fajr) == hash(again.fajr) and day.fajr != other.fajr
+    assert sorted(day.times, reverse=True)[0] == day.isha and max(day.times) == day.isha
+    # The same moment in another time zone.
+    london = mp.Location(48.8566, 2.3522, "Europe/London", country_code="FR")
+    assert e.day(london, 2026, 3, 1).maghrib == day.maghrib
+    # Other types, and days without a time.
+    assert day.fajr != "05:00"
+    for f in (lambda: day.fajr - 5, lambda: day.fajr < "05:00"):
+        with pytest.raises(TypeError):
+            f()
+    none = e.day(mp.Location(78.22, 15.65, "Arctic/Longyearbyen"), 2026, 12, 22)
+    assert none.sunrise.minutes is None and none.sunrise == none.maghrib != day.maghrib
+    for f in (lambda: none.sunrise - day.fajr, lambda: day.fajr < none.sunrise):
+        with pytest.raises(ValueError, match="no time"):
+            f()

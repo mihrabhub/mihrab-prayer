@@ -1,0 +1,31 @@
+name: License version
+
+# Every change to the license text raises its version (LICENSE and LICENSE_AR.md together); see
+# .github/license-version.py. A push made with GITHUB_TOKEN does not start workflows again, so this does not loop.
+on:
+  push:
+    branches: [main]
+    paths: [LICENSE, LICENSE_AR.md]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: license-version
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Raise the version when the text changed
+        run: |
+          next=$(python3 .github/license-version.py "${{ github.event.before }}" "${{ github.sha }}")
+          if [ -z "$next" ]; then exit 0; fi
+          git config user.name MihrabHub
+          git config user.email 367772379+mihrabhub@users.noreply.github.com
+          git commit -m "License $next" -- LICENSE LICENSE_AR.md
+          git push

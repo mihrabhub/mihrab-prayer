@@ -118,6 +118,12 @@ do {
     group.wait()
     check(true, "setRules while other threads compute")
 
+    let none = try e.day(location: MobileLocation(latitude: 78.22, longitude: 15.65, timeZone: "Arctic/Longyearbyen", countryCode: nil),
+                         year: 2026, month: 12, day: 22).sunrise
+    check(want.isha - want.maghrib == Double(want.isha.timestampMs! - want.maghrib.timestampMs!) / 1000, "difference")
+    check(want.fajr < want.isha && want.isha > want.fajr && want.fajr <= want.fajr && want.fajr >= want.fajr, "comparisons")
+    check(none - want.fajr == nil && !(none < want.fajr) && !(none >= want.fajr), "no time")
+
     check(fails { _ = try MobilePrayerEngine(rules: MobileRules(methods: [])) }, "empty methods")
     check(fails { _ = try MobilePrayerEngine(rules: MobileRules(methods: [.mwl, .isna])) }, "order of methods is checked")
     check(fails { _ = try MobilePrayerEngine(rules: MobileRules(ishaAngle: 17, ishaInterval: 90)) }, "angle and interval")

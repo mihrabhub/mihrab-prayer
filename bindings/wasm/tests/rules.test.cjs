@@ -72,6 +72,17 @@ assert.deepEqual(plain.batchYear(places, 2026)[0], plain.year(kazan, 2026));
 assert.deepEqual(plain.batchRange(places, "2026-03-01", "2026-03-09")[1], own.range("2026-03-01", "2026-03-09"));
 ok(true, "batches");
 
+// differences and comparisons
+{
+  const a = plain.day(berlin, "2026-03-01"), none = plain.day(place(78.22, 15.65, "Arctic/Longyearbyen"), "2026-12-22").sunrise;
+  ok(mp.differenceMs(a.isha, a.maghrib) === a.isha.timestamp_ms - a.maghrib.timestamp_ms && mp.differenceMs(a.fajr, a.isha) < 0, "differenceMs");
+  ok(mp.compareTimes(a.fajr, a.isha) === -1 && mp.compareTimes(a.isha, a.fajr) === 1 && mp.compareTimes(a.fajr, { ...a.fajr }) === 0, "compareTimes");
+  assert.deepEqual([a.isha, a.fajr, a.asr].sort(mp.compareTimes), [a.fajr, a.asr, a.isha]);
+  ok(mp.isSameTime(a.fajr, { ...a.fajr }) && !mp.isSameTime(a.fajr, a.isha) && !mp.isSameTime(a.fajr, none) && mp.isSameTime(none, none), "isSameTime");
+  throws(() => mp.differenceMs(none, a.fajr), /no time/, "no time");
+  throws(() => mp.compareTimes(a.fajr, "05:00"), /expected/, "not a time");
+}
+
 throws(() => new PrayerEngine({ use: "nope" }), /unknown method/, "unknown method");
 throws(() => new PrayerEngine({ use: [] }), /empty/, "empty use");
 throws(() => new PrayerEngine({ use: ["mwl", "isna"] }), /never/, "order of use");

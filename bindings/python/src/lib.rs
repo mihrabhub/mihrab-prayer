@@ -14,6 +14,7 @@ use ::mihrab_prayer::{
     SolarPosition,
 };
 use chrono::NaiveDate;
+use pyo3::basic::CompareOp;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyList, PyString, PyTuple};
@@ -687,7 +688,8 @@ impl PyRegionRule {
     }
 }
 
-/// One prayer's time. `str(day.fajr)` is `day.fajr.time24`.
+/// One prayer's time. `str(day.fajr)` is `day.fajr.time24`. `a - b` is a `timedelta`; `a < b` and `a == b` compare the
+/// moments. Without a time (`"--:--"`), `-` and `<` raise `ValueError`.
 #[pyclass(name = "PrayerInstant")]
 #[derive(Clone)]
 struct PyPrayerInstant {
@@ -697,6 +699,12 @@ struct PyPrayerInstant {
 
 fn instant(t: &PrayerInstant, time_zone: &str) -> PyPrayerInstant {
     PyPrayerInstant { inner: t.clone(), time_zone: time_zone.to_owned() }
+}
+
+impl PyPrayerInstant {
+    fn ms(&self) -> PyResult<i64> {
+        self.inner.timestamp_ms.ok_or_else(|| PyValueError::new_err("PrayerInstant has no time (\"--:--\")"))
+    }
 }
 
 #[pymethods]
@@ -736,6 +744,30 @@ impl PyPrayerInstant {
 
     fn __repr__(&self) -> String {
         format!("PrayerInstant('{}')", self.inner.time24)
+    }
+
+    /// The time from `other` to this one.
+    fn __sub__<'py>(&self, other: &Bound<'py, PyAny>) -> PyResult<PyObject> {
+        let py = other.py();
+        let Ok(other) = other.extract::<PyRef<'_, Self>>() else { return Ok(py.NotImplemented()) };
+        let ms = self.ms()? - other.ms()?;
+        Ok(py.import_bound("datetime")?.getattr("timedelta")?.call1((0, 0, 0, ms))?.unbind())
+    }
+
+    fn __richcmp__(&self, other: &Bound<'_, PyAny>, op: CompareOp) -> PyResult<PyObject> {
+        let py = other.py();
+        let Ok(other) = other.extract::<PyRef<'_, Self>>() else { return Ok(py.NotImplemented()) };
+        let same = self.inner.timestamp_ms == other.inner.timestamp_ms;
+        Ok(match op {
+            CompareOp::Eq => same,
+            CompareOp::Ne => !same,
+            _ => op.matches(self.ms()?.cmp(&other.ms()?)),
+        }
+        .into_py(py))
+    }
+
+    fn __hash__(&self) -> u64 {
+        self.inner.timestamp_ms.map_or(0, |ms| ms as u64)
     }
 
     fn __str__(&self) -> &str {

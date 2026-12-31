@@ -217,6 +217,26 @@ impl PrayerInstant {
     }
 }
 
+/// `&later - &earlier`: the time between two instants, on the same day or not. `None` when one of them has no time.
+impl std::ops::Sub for &PrayerInstant {
+    type Output = Option<chrono::Duration>;
+
+    fn sub(self, earlier: Self) -> Self::Output {
+        Some(chrono::Duration::milliseconds(self.timestamp_ms?.checked_sub(earlier.timestamp_ms?)?))
+    }
+}
+
+/// The order of the moments themselves. No order where one of them has no time, or for the same moment shown in two
+/// time zones, which `==` tells apart.
+impl PartialOrd for PrayerInstant {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        if self == other {
+            return Some(std::cmp::Ordering::Equal);
+        }
+        Some(self.timestamp_ms?.cmp(&other.timestamp_ms?)).filter(|o| o.is_ne())
+    }
+}
+
 /// One night: from maghrib to the next day's fajr (or sunrise, by [`crate::MidnightRule`]).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Night {

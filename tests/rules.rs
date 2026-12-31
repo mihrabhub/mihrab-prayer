@@ -491,3 +491,21 @@ fn compare_with_a_table() {
         assert!(e.contains(says), "{csv:?}: {e}");
     }
 }
+
+#[test]
+fn instants_subtract_and_compare() {
+    let e = PrayerEngine::default();
+    let at = |lat, lng, tz| e.day(&Location::new(lat, lng, tz), ymd(2026, 12, 22)).unwrap();
+    let (paris, london) = (at(48.8566, 2.3522, "Europe/Paris"), at(48.8566, 2.3522, "Europe/London"));
+    let gap = (&paris.isha - &paris.maghrib).unwrap();
+    assert_eq!(gap.num_milliseconds(), paris.isha.timestamp_ms.unwrap() - paris.maghrib.timestamp_ms.unwrap());
+    assert_eq!(&paris.maghrib - &paris.isha, Some(-gap));
+    assert!(paris.fajr < paris.isha && paris.isha > paris.fajr && paris.fajr <= paris.fajr.clone());
+    // One moment in two time zones: no gap, and no order that `==` would contradict.
+    assert_eq!((&paris.dhuhr - &london.dhuhr).unwrap().num_milliseconds(), 0);
+    assert!(paris.dhuhr != london.dhuhr && paris.dhuhr.partial_cmp(&london.dhuhr).is_none());
+    let none = at(78.22, 15.65, "Arctic/Longyearbyen").sunrise;
+    assert_eq!(none.timestamp_ms, None);
+    assert_eq!(&none - &paris.fajr, None);
+    assert!(none.partial_cmp(&paris.fajr).is_none() && none <= none.clone());
+}

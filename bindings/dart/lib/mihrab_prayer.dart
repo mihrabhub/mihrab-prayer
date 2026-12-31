@@ -584,6 +584,30 @@ class PrayerInstant {
   DateTime? get dateTime =>
       timestampMs == null ? null : DateTime.fromMillisecondsSinceEpoch(timestampMs!, isUtc: true);
 
+  int get _ms => timestampMs ?? (throw StateError('PrayerInstant has no time ("--:--")'));
+
+  /// The time from [other] to this one. Throws a [StateError] when one of them has no time.
+  Duration operator -(PrayerInstant other) => Duration(milliseconds: _ms - other._ms);
+
+  /// Whether this moment is before [other]. The four comparisons throw a [StateError] when one of them has no time.
+  bool operator <(PrayerInstant other) => _ms < other._ms;
+
+  /// Whether this moment is [other] or before it.
+  bool operator <=(PrayerInstant other) => _ms <= other._ms;
+
+  /// Whether this moment is after [other].
+  bool operator >(PrayerInstant other) => _ms > other._ms;
+
+  /// Whether this moment is [other] or after it.
+  bool operator >=(PrayerInstant other) => _ms >= other._ms;
+
+  /// Whether both are the same moment, or both have no time.
+  @override
+  bool operator ==(Object other) => other is PrayerInstant && timestampMs == other.timestampMs;
+
+  @override
+  int get hashCode => timestampMs.hashCode;
+
   @override
   String toString() => time24;
 }

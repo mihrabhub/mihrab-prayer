@@ -105,6 +105,11 @@ fun main(args: Array<String>) {
     threads.forEach { it.join() }
     check(true, "setRules while other threads compute")
 
+    val none = e.day(MobileLocation(78.22, 15.65, "Arctic/Longyearbyen", null), 2026, 12u, 22u).sunrise
+    check((want.isha - want.maghrib).toMillis() == want.isha.timestampMs!! - want.maghrib.timestampMs!!, "difference")
+    check(want.fajr < want.isha && want.isha > want.fajr && want.fajr <= want.fajr.copy() && want.fajr == want.fajr.copy(), "comparisons")
+    check(try { none - want.fajr; false } catch (x: IllegalStateException) { "no time" in x.message!! }, "no time")
+
     check(fails("empty") { MobilePrayerEngine(MobileRules(methods = emptyList())) }, "empty methods")
     check(fails("never") { MobilePrayerEngine(MobileRules(methods = listOf(MobileMethod.MWL, MobileMethod.ISNA))) }, "order of methods")
     check(fails("not both") { MobilePrayerEngine(MobileRules(ishaAngle = 17.0, ishaInterval = 90.0)) }, "angle and interval")

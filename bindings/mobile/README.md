@@ -15,7 +15,7 @@ Download the latest prebuilt archive from [GitHub Releases](https://github.com/m
 ### Android (Kotlin / Java)
 1. Download **`mihrab-prayer-android-kotlin.zip`** from the latest release.
 2. Copy `jniLibs/` into `app/src/main/jniLibs/` (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
-3. Copy `kotlin/` (`mihrab_prayer_mobile.kt`) into `app/src/main/java/`.
+3. Copy `kotlin/` (`mihrab_prayer_mobile.kt` and `mihrab_prayer_operators.kt`) into `app/src/main/java/`.
 4. Add JNA to your `app/build.gradle(.kts)`:
    ```kotlin
    implementation("net.java.dev.jna:jna:5.14.0@aar")
@@ -24,7 +24,7 @@ Download the latest prebuilt archive from [GitHub Releases](https://github.com/m
 ### iOS & macOS (Swift)
 1. Download **`mihrab-prayer-swift-xcframework.zip`** from the latest release.
 2. Drag **`MihrabPrayerFFI.xcframework`** into your Xcode target under **Frameworks, Libraries, and Embedded Content**.
-3. Add `swift/mihrab_prayer_mobile.swift` to your Xcode target.
+3. Add `swift/mihrab_prayer_mobile.swift` and `swift/mihrab_prayer_operators.swift` to your Xcode target.
 
 ---
 
@@ -93,6 +93,12 @@ let days = try engine.batchDay(places: [MobilePlace(location: makkah), MobilePla
 
 print(try mobileResolveCountry(rules: rules, countryCode: "YE").exceptions.map { $0.name })   // the rule used, and where it differs
 ```
+
+## Comparing times
+
+`day.isha - day.maghrib` is a `java.time.Duration` in Kotlin and seconds (`TimeInterval?`) in Swift; `<`, `<=`, `>` and `>=`
+compare the moments. Where there is no time (`--:--`), Kotlin throws an `IllegalStateException`; in Swift the difference
+is `nil` and the comparisons are false.
 
 ## Rules
 

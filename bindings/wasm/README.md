@@ -22,7 +22,7 @@ npm install mihrab-prayer
 ## Quick Start
 
 ```ts
-import { PrayerEngine, byMonth, imsak } from "mihrab-prayer";
+import { PrayerEngine, byMonth, compareTimes, differenceMs, imsak, isSameTime } from "mihrab-prayer";
 
 const jakarta = { latitude: -6.2088, longitude: 106.8456, time_zone: "Asia/Jakarta", country_code: "ID" };
 
@@ -31,6 +31,9 @@ const day = engine.day(jakarta, "2026-12-15");
 console.log(day.fajr.time24, day.maghrib.time24);
 new Date(day.isha.timestamp_ms!);         // the instant; null where the sun gives no time
 imsak(day, 10).time24;                    // 10 minutes before fajr
+differenceMs(day.isha, day.maghrib);      // isha - maghrib, in milliseconds
+compareTimes(day.fajr, day.isha) < 0;     // fajr is before isha; also for sort()
+isSameTime(day.fajr, day.isha);           // false
 
 const calc = engine.prepare(jakarta);     // prepare once, compute many days
 const months = byMonth(calc.year(2026));
