@@ -35,54 +35,79 @@ class MihrabPrayerException implements Exception {
 abstract final class Method {
   /// The official rule of the calibrated countries; covers those only.
   static const calibrated = 'calibrated';
+
   /// The official body of the place, where there is one.
   static const localAuthority = 'local_authority';
+
   /// Diyanet, Turkey.
   static const diyanet = 'diyanet';
+
   /// Spiritual Administration of Muslims of Tatarstan.
   static const dumRt = 'dum-rt';
+
   /// Islamic Community in Bosnia and Herzegovina.
   static const takvimIzbih = 'takvim-izbih';
+
   /// Muslim World League (18° / 17°).
   static const mwl = 'mwl';
+
   /// Islamic Society of North America (15° / 15°).
   static const isna = 'isna';
+
   /// Egyptian General Authority of Survey (19.5° / 17.5°).
   static const egypt = 'egypt';
+
   /// Umm Al-Qura University, Makkah (18.5° / 90 min, 120 in Ramadan).
   static const ummAlQura = 'umm_al_qura';
+
   /// University of Islamic Sciences, Karachi (18° / 18°).
   static const karachi = 'karachi';
+
   /// Dubai (18.2° / 18.2°).
   static const dubai = 'dubai';
+
   /// Qatar (18° / 90 min).
   static const qatar = 'qatar';
+
   /// Kuwait (18° / 17.5°).
   static const kuwait = 'kuwait';
+
   /// Singapore, MUIS (20° / 18°).
   static const singapore = 'singapore';
+
   /// Diyanet's angles (18° / 17°) and temkin; its full model is [diyanet].
   static const turkeyDiyanet = 'turkey_diyanet';
+
   /// Moonsighting Committee Worldwide (seasonal twilight).
   static const moonsighting = 'moonsighting';
+
   /// Gulf region (19.5° / 90 min).
   static const gulf = 'gulf';
+
   /// Union des Organisations Islamiques de France (12° / 12°).
   static const france = 'france';
+
   /// Spiritual Administration of Muslims of Russia (16° / 15°).
   static const russia = 'russia';
+
   /// JAKIM, Malaysia (20° / 18°).
   static const jakim = 'jakim';
+
   /// Kemenag, Indonesia (20° / 18°).
   static const kemenag = 'kemenag';
+
   /// Tunisia (18° / 18°).
   static const tunisia = 'tunisia';
+
   /// Algeria (18° / 17°).
   static const algeria = 'algeria';
+
   /// Morocco (19° / 17°).
   static const morocco = 'morocco';
+
   /// Comunidade Islâmica de Lisboa, Portugal (18° / 77 min).
   static const portugal = 'portugal';
+
   /// Ministry of Awqaf, Jordan (18° / 18°).
   static const jordan = 'jordan';
 
@@ -121,10 +146,13 @@ abstract final class Method {
 abstract final class Madhhab {
   /// A shadow of one length.
   static const shafii = 'shafii';
+
   /// The same as [shafii].
   static const maliki = 'maliki';
+
   /// The same as [shafii].
   static const hanbali = 'hanbali';
+
   /// A shadow of two lengths: a later asr.
   static const hanafi = 'hanafi';
 }
@@ -133,12 +161,16 @@ abstract final class Madhhab {
 abstract final class HighLatitude {
   /// The angle divided by 60, as a part of the night.
   static const angleBased = 'angle_based';
+
   /// One seventh of the night.
   static const oneSeventh = 'one_seventh';
+
   /// Half of the night.
   static const middleOfTheNight = 'middle_of_the_night';
+
   /// The twilight of latitude 48.5°.
   static const nearestLatitude = 'nearest_latitude';
+
   /// No time.
   static const none = 'none';
 }
@@ -147,10 +179,13 @@ abstract final class HighLatitude {
 abstract final class Rounding {
   /// To the nearest minute.
   static const nearest = 'nearest';
+
   /// Up.
   static const ceil = 'ceil';
+
   /// Down.
   static const floor = 'floor';
+
   /// Not rounded: times keep their seconds.
   static const none = 'none';
 }
@@ -159,8 +194,10 @@ abstract final class Rounding {
 abstract final class Shafaq {
   /// Between the red and the white.
   static const general = 'general';
+
   /// Red.
   static const ahmer = 'ahmer';
+
   /// White.
   static const abyad = 'abyad';
 }
@@ -169,6 +206,7 @@ abstract final class Shafaq {
 abstract final class Midnight {
   /// At the next day's fajr.
   static const maghribToFajr = 'maghrib_to_fajr';
+
   /// At the next day's sunrise.
   static const maghribToSunrise = 'maghrib_to_sunrise';
 }
@@ -239,7 +277,8 @@ class Location {
 /// A value for some prayers, or the same one for [all].
 class PerPrayer<T extends Object> {
   /// A value for each prayer named; the others keep the method's.
-  const PerPrayer({this.fajr, this.sunrise, this.dhuhr, this.asr, this.maghrib, this.isha});
+  const PerPrayer(
+      {this.fajr, this.sunrise, this.dhuhr, this.asr, this.maghrib, this.isha});
 
   /// The same value for the six times.
   const PerPrayer.all(T value)
@@ -363,7 +402,8 @@ abstract class RuleSettings {
         if (fajrAngle != null) 'fajr_angle': fajrAngle,
         if (ishaAngle != null) 'isha_angle': ishaAngle,
         if (ishaInterval != null) 'isha_interval': ishaInterval,
-        if (ramadanIshaInterval != null) 'ramadan_isha_interval': ramadanIshaInterval,
+        if (ramadanIshaInterval != null)
+          'ramadan_isha_interval': ramadanIshaInterval,
         if (maghribAngle != null) 'maghrib_angle': maghribAngle,
         if (asr != null) 'asr': asr,
         if (highLatitude != null) 'high_latitude': highLatitude,
@@ -371,7 +411,8 @@ abstract class RuleSettings {
         if (offsets != null) 'offsets': offsets!.toJson(),
         if (methodOffsets != null) 'method_offsets': methodOffsets,
         if (elevation != null) 'elevation': elevation,
-        if (elevationOnTwilight != null) 'elevation_on_twilight': elevationOnTwilight,
+        if (elevationOnTwilight != null)
+          'elevation_on_twilight': elevationOnTwilight,
         if (elevationCoeff != null) 'elevation_coeff': elevationCoeff,
         if (sunriseDip != null) 'sunrise_dip': sunriseDip,
         if (sunsetDip != null) 'sunset_dip': sunsetDip,
@@ -407,7 +448,9 @@ class CountryRules extends RuleSettings {
 
   /// Reads what [toJson] wrote.
   factory CountryRules.fromJson(Map<String, dynamic> j) => CountryRules(
-        j['code'] is List ? (j['code'] as List).cast<String>() : [j['code'] as String],
+        j['code'] is List
+            ? (j['code'] as List).cast<String>()
+            : [j['code'] as String],
         use: _names(j['use']),
         fajrAngle: j['fajr_angle'] as num?,
         ishaAngle: j['isha_angle'] as num?,
@@ -476,7 +519,9 @@ class Rules extends RuleSettings {
         countries: j['countries'] == null
             ? null
             : [
-                for (final c in j['countries'] is List ? j['countries'] as List : [j['countries']])
+                for (final c in j['countries'] is List
+                    ? j['countries'] as List
+                    : [j['countries']])
                   CountryRules.fromJson((c as Map).cast<String, dynamic>())
               ],
         fajrAngle: j['fajr_angle'] as num?,
@@ -529,8 +574,10 @@ class Rules extends RuleSettings {
         countries: countries ?? this.countries,
         fajrAngle: fajrAngle ?? this.fajrAngle,
         ishaAngle: ishaAngle ?? (ishaInterval != null ? null : this.ishaAngle),
-        ishaInterval: ishaInterval ?? (ishaAngle != null ? null : this.ishaInterval),
-        ramadanIshaInterval: ramadanIshaInterval ?? (ishaAngle != null ? null : this.ramadanIshaInterval),
+        ishaInterval:
+            ishaInterval ?? (ishaAngle != null ? null : this.ishaInterval),
+        ramadanIshaInterval: ramadanIshaInterval ??
+            (ishaAngle != null ? null : this.ramadanIshaInterval),
         maghribAngle: maghribAngle ?? this.maghribAngle,
         asr: asr ?? this.asr,
         highLatitude: highLatitude ?? this.highLatitude,
@@ -549,7 +596,8 @@ class Rules extends RuleSettings {
   /// What is set, as JSON, to store it.
   Map<String, dynamic> toJson() => {
         ..._settings(),
-        if (countries != null) 'countries': [for (final c in countries!) c.toJson()],
+        if (countries != null)
+          'countries': [for (final c in countries!) c.toJson()],
       };
 }
 
@@ -581,13 +629,16 @@ class PrayerInstant {
   int? get timestampMs => json['timestamp_ms'] as int?;
 
   /// The instant in UTC, or null. For a notification or a countdown.
-  DateTime? get dateTime =>
-      timestampMs == null ? null : DateTime.fromMillisecondsSinceEpoch(timestampMs!, isUtc: true);
+  DateTime? get dateTime => timestampMs == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(timestampMs!, isUtc: true);
 
-  int get _ms => timestampMs ?? (throw StateError('PrayerInstant has no time ("--:--")'));
+  int get _ms =>
+      timestampMs ?? (throw StateError('PrayerInstant has no time ("--:--")'));
 
   /// The time from [other] to this one. Throws a [StateError] when one of them has no time.
-  Duration operator -(PrayerInstant other) => Duration(milliseconds: _ms - other._ms);
+  Duration operator -(PrayerInstant other) =>
+      Duration(milliseconds: _ms - other._ms);
 
   /// Whether this moment is before [other]. The four comparisons throw a [StateError] when one of them has no time.
   bool operator <(PrayerInstant other) => _ms < other._ms;
@@ -603,7 +654,8 @@ class PrayerInstant {
 
   /// Whether both are the same moment, or both have no time.
   @override
-  bool operator ==(Object other) => other is PrayerInstant && timestampMs == other.timestampMs;
+  bool operator ==(Object other) =>
+      other is PrayerInstant && timestampMs == other.timestampMs;
 
   @override
   int get hashCode => timestampMs.hashCode;
@@ -664,8 +716,8 @@ class PrayerDay {
 
   /// An imsak time, [minutes] before fajr: from 0 to 20, and the sign does not matter. It is for products that show
   /// such a time; the fast begins at fajr.
-  PrayerInstant imsak(num minutes) =>
-      PrayerInstant._(_map(_lib._json('mihrab_prayer_imsak', {'day': json, 'minutes': minutes})));
+  PrayerInstant imsak(num minutes) => PrayerInstant._(_map(
+      _lib._json('mihrab_prayer_imsak', {'day': json, 'minutes': minutes})));
 
   @override
   String toString() => 'PrayerDay($date: ${time24.join(' ')})';
@@ -697,7 +749,8 @@ class Night {
   double get durationMinutes => (json['duration_minutes'] as num).toDouble();
 
   @override
-  String toString() => 'Night($date: $start - $end, middle $middle, last third $lastThird)';
+  String toString() =>
+      'Night($date: $start - $end, middle $middle, last third $lastThird)';
 }
 
 /// A region whose rule differs from its country's.
@@ -745,7 +798,8 @@ class Applied {
   double? get ishaInterval => (json['isha_interval'] as num?)?.toDouble();
 
   /// The same in Ramadan, when it differs.
-  double? get ramadanIshaInterval => (json['ramadan_isha_interval'] as num?)?.toDouble();
+  double? get ramadanIshaInterval =>
+      (json['ramadan_isha_interval'] as num?)?.toDouble();
 
   /// Degrees at maghrib; null: sunset.
   double? get maghribAngle => (json['maghrib_angle'] as num?)?.toDouble();
@@ -757,16 +811,19 @@ class Applied {
   String get highLatitude => json['high_latitude'] as String;
 
   /// Rounding of each prayer.
-  Map<String, String> get rounding => (json['rounding'] as Map).cast<String, String>();
+  Map<String, String> get rounding =>
+      (json['rounding'] as Map).cast<String, String>();
 
   /// Your minutes, by prayer.
   Map<String, num> get offsets => (json['offsets'] as Map).cast<String, num>();
 
   /// The method's own minutes, by prayer.
-  Map<String, num> get methodOffsets => (json['method_offsets'] as Map).cast<String, num>();
+  Map<String, num> get methodOffsets =>
+      (json['method_offsets'] as Map).cast<String, num>();
 
   /// Minutes the method adds to maghrib in Ramadan.
-  double get ramadanMethodOffset => (json['ramadan_method_offset'] as num).toDouble();
+  double get ramadanMethodOffset =>
+      (json['ramadan_method_offset'] as num).toDouble();
 
   /// Whether the place's elevation counts.
   bool get elevation => json['elevation'] as bool;
@@ -784,13 +841,15 @@ class Applied {
   String get midnightRule => json['midnight_rule'] as String;
 
   /// Times that are the same all year, by prayer.
-  Map<String, String> get fixed => (json['fixed'] as Map).cast<String, String>();
+  Map<String, String> get fixed =>
+      (json['fixed'] as Map).cast<String, String>();
 
   /// The names of the settings you set yourself.
   List<String> get custom => (json['custom'] as List).cast<String>();
 
   /// For a country: every region whose rule differs. For a place: the one applied there, if any.
-  List<RegionRule> get exceptions => [for (final e in json['exceptions'] as List) RegionRule._(_map(e))];
+  List<RegionRule> get exceptions =>
+      [for (final e in json['exceptions'] as List) RegionRule._(_map(e))];
 }
 
 /// How computed times compare with a table.
@@ -848,7 +907,8 @@ class MethodInfo {
   double? get ishaInterval => (json['isha_interval'] as num?)?.toDouble();
 
   /// The same in Ramadan, when it differs.
-  double? get ramadanIshaInterval => (json['ramadan_isha_interval'] as num?)?.toDouble();
+  double? get ramadanIshaInterval =>
+      (json['ramadan_isha_interval'] as num?)?.toDouble();
 }
 
 /// Direction of the Kaaba.
@@ -897,7 +957,9 @@ class Place {
 List<List<PrayerDay>> byMonth(List<PrayerDay> days) {
   final months = <List<PrayerDay>>[];
   for (final d in days) {
-    if (months.isEmpty || months.last.first.date.substring(0, 7) != d.date.substring(0, 7)) months.add([]);
+    if (months.isEmpty ||
+        months.last.first.date.substring(0, 7) != d.date.substring(0, 7))
+      months.add([]);
     months.last.add(d);
   }
   return months;
@@ -909,11 +971,12 @@ typedef _NoArgFn = Pointer<Utf8> Function();
 /// The native library. Open it once, then make an [engine].
 class MihrabPrayer {
   MihrabPrayer._(this._lib)
-      : _free = _lib.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>(
-            'mihrab_prayer_free_string');
+      : _free = _lib.lookupFunction<Void Function(Pointer<Utf8>),
+            void Function(Pointer<Utf8>)>('mihrab_prayer_free_string');
 
   /// Loads the native library from [libraryPath].
-  factory MihrabPrayer.open(String libraryPath) => MihrabPrayer._(DynamicLibrary.open(libraryPath));
+  factory MihrabPrayer.open(String libraryPath) =>
+      MihrabPrayer._(DynamicLibrary.open(libraryPath));
 
   /// For a library linked into the app, as on iOS.
   factory MihrabPrayer.process() => MihrabPrayer._(DynamicLibrary.process());
@@ -942,10 +1005,12 @@ class MihrabPrayer {
     }
   }
 
-  dynamic _noArg(String name) => _read(_lib.lookupFunction<_NoArgFn, _NoArgFn>(name)());
+  dynamic _noArg(String name) =>
+      _read(_lib.lookupFunction<_NoArgFn, _NoArgFn>(name)());
 
   /// An engine with these default rules. Wrong rules throw here.
-  PrayerEngine engine([Rules rules = const Rules()]) => PrayerEngine._(this, _checked(rules));
+  PrayerEngine engine([Rules rules = const Rules()]) =>
+      PrayerEngine._(this, _checked(rules));
 
   Rules _checked(Rules rules) {
     _json('mihrab_prayer_rules', {'rules': rules.toJson()});
@@ -953,23 +1018,28 @@ class MihrabPrayer {
   }
 
   /// The rule that [rules] put in effect at a place, without computing any time.
-  Applied resolve(Rules rules, Location location) => Applied._(
-      _map(_json('mihrab_prayer_resolve', {'rules': rules.toJson(), 'location': location.toJson()})));
+  Applied resolve(Rules rules, Location location) => Applied._(_map(_json(
+      'mihrab_prayer_resolve',
+      {'rules': rules.toJson(), 'location': location.toJson()})));
 
   /// The same for a country, e.g. `MA`; its regions that differ are in [Applied.exceptions].
   Applied resolveCountry(Rules rules, String countryCode) =>
-      Applied._(_map(_json('mihrab_prayer_resolve', {'rules': rules.toJson(), 'country_code': countryCode})));
+      Applied._(_map(_json('mihrab_prayer_resolve',
+          {'rules': rules.toJson(), 'country_code': countryCode})));
 
   /// Every method that `use` accepts, with its angles.
-  List<MethodInfo> methods() =>
-      [for (final m in _noArg('mihrab_prayer_methods') as List) MethodInfo._(_map(m))];
+  List<MethodInfo> methods() => [
+        for (final m in _noArg('mihrab_prayer_methods') as List)
+          MethodInfo._(_map(m))
+      ];
 
   /// Direction of the Kaaba and the distance to it.
-  Qibla qibla(double latitude, double longitude) =>
-      Qibla._(_map(_json('mihrab_prayer_qibla', {'latitude': latitude, 'longitude': longitude})));
+  Qibla qibla(double latitude, double longitude) => Qibla._(_map(_json(
+      'mihrab_prayer_qibla', {'latitude': latitude, 'longitude': longitude})));
 
   /// The sun at a [moment].
-  SolarPosition solarPosition(DateTime moment, double latitude, double longitude) =>
+  SolarPosition solarPosition(
+          DateTime moment, double latitude, double longitude) =>
       SolarPosition._(_map(_json('mihrab_prayer_solar_position', {
         'timestamp_ms': moment.millisecondsSinceEpoch,
         'latitude': latitude,
@@ -977,7 +1047,8 @@ class MihrabPrayer {
       })));
 
   /// ISO codes of the countries with a calibrated official rule.
-  List<String> calibratedCountries() => (_noArg('mihrab_prayer_calibrated_countries') as List).cast<String>();
+  List<String> calibratedCountries() =>
+      (_noArg('mihrab_prayer_calibrated_countries') as List).cast<String>();
 
   /// Version of the engine.
   String engineVersion() => _noArg('mihrab_prayer_engine_version') as String;
@@ -1003,53 +1074,69 @@ class PrayerEngine {
   }
 
   /// The times of one day at a place.
-  PrayerDay day(Location location, String date) => PreparedLocation._(_lib, location, rules).day(date);
+  PrayerDay day(Location location, String date) =>
+      PreparedLocation._(_lib, location, rules).day(date);
 
   /// Every day of a month (1 to 12) at a place.
   List<PrayerDay> month(Location location, int year, int month) =>
       PreparedLocation._(_lib, location, rules).month(year, month);
 
   /// Every day of a year at a place.
-  List<PrayerDay> year(Location location, int year) => PreparedLocation._(_lib, location, rules).year(year);
+  List<PrayerDay> year(Location location, int year) =>
+      PreparedLocation._(_lib, location, rules).year(year);
 
   /// Every day from [start] to [end], both included.
   List<PrayerDay> range(Location location, String start, String end) =>
       PreparedLocation._(_lib, location, rules).range(start, end);
 
-  List<Map<String, dynamic>> _batch(String name, List<Place> places, Map<String, dynamic> args) {
+  List<Map<String, dynamic>> _batch(
+      String name, List<Place> places, Map<String, dynamic> args) {
     final out = _lib._json(name, {
       'rules': rules.toJson(),
       'locations': [
-        for (final p in places) {...p.location.toJson(), if (p.rules != null) 'rules': p.rules!.toJson()}
+        for (final p in places)
+          {
+            ...p.location.toJson(),
+            if (p.rules != null) 'rules': p.rules!.toJson()
+          }
       ],
       ...args,
     }) as List;
     return [
       for (final r in out)
-        r['ok'] == true ? _map(r) : throw MihrabPrayerException(r['error'].toString()),
+        r['ok'] == true
+            ? _map(r)
+            : throw MihrabPrayerException(r['error'].toString()),
     ];
   }
 
-  List<List<PrayerDay>> _batchDays(String name, List<Place> places, Map<String, dynamic> args) => [
+  List<List<PrayerDay>> _batchDays(
+          String name, List<Place> places, Map<String, dynamic> args) =>
+      [
         for (final r in _batch(name, places, args)) _lib._days(r['days']),
       ];
 
   /// One day for many places, on all CPU cores, in their order. A place may have its own rules.
   List<PrayerDay> batchDay(List<Place> places, String date) => [
-        for (final r in _batch('mihrab_prayer_batch_day', places, {'date': date})) PrayerDay._(_lib, _map(r['day'])),
+        for (final r
+            in _batch('mihrab_prayer_batch_day', places, {'date': date}))
+          PrayerDay._(_lib, _map(r['day'])),
       ];
 
   /// A month for many places: one list of days per place.
   List<List<PrayerDay>> batchMonth(List<Place> places, int year, int month) =>
-      _batchDays('mihrab_prayer_batch_month', places, {'year': year, 'month': month});
+      _batchDays(
+          'mihrab_prayer_batch_month', places, {'year': year, 'month': month});
 
   /// A year for many places: one list of days per place.
   List<List<PrayerDay>> batchYear(List<Place> places, int year) =>
       _batchDays('mihrab_prayer_batch_year', places, {'year': year});
 
   /// Every day from [start] to [end] for many places: one list of days per place.
-  List<List<PrayerDay>> batchRange(List<Place> places, String start, String end) =>
-      _batchDays('mihrab_prayer_batch_range', places, {'start': start, 'end': end});
+  List<List<PrayerDay>> batchRange(
+          List<Place> places, String start, String end) =>
+      _batchDays(
+          'mihrab_prayer_batch_range', places, {'start': start, 'end': end});
 }
 
 /// A place and the rules to compute it. Made by [PrayerEngine.prepare]. It never changes: [withRules] gives another.
@@ -1064,8 +1151,8 @@ class PreparedLocation {
   /// The rules it is computed with.
   final Rules rules;
 
-  dynamic _call(String name, Map<String, dynamic> args) =>
-      _lib._json(name, {'location': location.toJson(), 'rules': rules.toJson(), ...args});
+  dynamic _call(String name, Map<String, dynamic> args) => _lib._json(
+      name, {'location': location.toJson(), 'rules': rules.toJson(), ...args});
 
   /// The rule in effect here: the method used, with your settings applied.
   Applied get applied => _lib.resolve(rules, location);
@@ -1077,32 +1164,37 @@ class PreparedLocation {
   }
 
   /// The times of one day.
-  PrayerDay day(String date) => PrayerDay._(_lib, _map(_call('mihrab_prayer_day', {'date': date})));
+  PrayerDay day(String date) =>
+      PrayerDay._(_lib, _map(_call('mihrab_prayer_day', {'date': date})));
 
   /// Every day of a month (1 to 12).
   List<PrayerDay> month(int year, int month) =>
       _lib._days(_call('mihrab_prayer_month', {'year': year, 'month': month}));
 
   /// Every day of a year.
-  List<PrayerDay> year(int year) => _lib._days(_call('mihrab_prayer_year', {'year': year}));
+  List<PrayerDay> year(int year) =>
+      _lib._days(_call('mihrab_prayer_year', {'year': year}));
 
   /// Every day from [start] to [end], both included.
   List<PrayerDay> range(String start, String end) =>
       _lib._days(_call('mihrab_prayer_range', {'start': start, 'end': end}));
 
   /// The night that begins at this day's maghrib: its middle and its last third.
-  Night night(String date) => Night._(_map(_call('mihrab_prayer_night', {'date': date})));
+  Night night(String date) =>
+      Night._(_map(_call('mihrab_prayer_night', {'date': date})));
 
   /// The night in progress at a [moment], or the coming one during the day. After midnight it is the night that began
   /// the evening before.
-  Night nightAt(DateTime moment) =>
-      Night._(_map(_call('mihrab_prayer_night', {'timestamp_ms': moment.millisecondsSinceEpoch})));
+  Night nightAt(DateTime moment) => Night._(_map(_call(
+      'mihrab_prayer_night', {'timestamp_ms': moment.millisecondsSinceEpoch})));
 
   /// Compares these times with a published [table]: CSV text whose first line names the columns,
   /// `date,fajr,sunrise,dhuhr,asr,maghrib,isha` (dates `YYYY-MM-DD`, times 24-hour `HH:MM`).
-  Comparison compare(String table) => Comparison._(_map(_call('mihrab_prayer_compare', {'table': table})));
+  Comparison compare(String table) =>
+      Comparison._(_map(_call('mihrab_prayer_compare', {'table': table})));
 }
 
 extension on MihrabPrayer {
-  List<PrayerDay> _days(Object? list) => [for (final d in list as List) PrayerDay._(this, _map(d))];
+  List<PrayerDay> _days(Object? list) =>
+      [for (final d in list as List) PrayerDay._(this, _map(d))];
 }
